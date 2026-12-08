@@ -1,0 +1,376 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SIFORA — Dashboard Guru</title>
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Sidebar Kiri (Desktop) -->
+    <aside class="sidebar" id="sidebar">
+      <div class="sidebar-brand">
+        <div class="brand-mark">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+            <path d="M12 3v7l5 5"/>
+            <path d="M19 21V5a2 2 0 0 0-2-2H7l-4 4V3"/>
+          </svg>
+        </div>
+        <div>
+          <strong class="brand-text">SIFORA</strong>
+          <span>Sistem Informasi FOKUS</span>
+        </div>
+      </div>
+      <span class="role-chip">GURU</span>
+      <div class="sidebar-foot">
+        <div class="system-state">
+          <span class="dot-live"></span>
+          <span>Online</span>
+        </div>
+      </div>
+      <nav class="sidebar-nav">
+        <div class="nav-label">Menu Utama</div>
+        <a href="#dashboard" class="nav-item is-active" data-page="dashboard">
+          <span class="nav-icon"><span data-icon="grid"></span></span>
+          <span class="nav-text">Ringkasan Kelas</span>
+        </a>
+        <a href="#quick-grades" class="nav-item" data-page="quick-grades">
+          <span class="nav-icon"><span data-icon="clipboard"></span></span>
+          <span class="nav-text">Input Nilai Cepat</span>
+        </a>
+        <a href="#students" class="nav-item" data-page="students">
+          <span class="nav-icon"><span data-icon="users"></span></span>
+          <span class="nav-text">Daftar Siswa</span>
+        </a>
+        <a href="#materials" class="nav-item" data-page="materials">
+          <span class="nav-icon"><span data-icon="book"></span></span>
+          <span class="nav-text">Materi</span>
+        </a>
+        <a href="#tasks" class="nav-item" data-page="tasks">
+          <span class="nav-icon"><span data-icon="activity"></span></span>
+          <span class="nav-text">Tugas & Pengumpulan</span>
+        </a>
+      </nav>
+    </aside>
+
+    <!-- Main Content -->
+    <main class="main">
+      <!-- Topbar -->
+      <header class="topbar" id="topbar">
+        <div class="topbar-title">
+          <h1 id="pageTitle">Ringkasan Kelas</h1>
+          <p class="crumb"><span>SIFORA</span><span id="crumbCurrent">Ringkasan</span></p>
+        </div>
+        <div class="topbar-controls">
+          <div class="quick-filters">
+            <div class="select-field">
+              <span data-icon="filter"></span>
+              <select id="quickClassFilter" aria-label="Pilih kelas aktif">
+                <option value="all">Semua Kelas</option>
+                <option value="x-rpl-1">X RPL 1 · Informatika</option>
+                <option value="x-rpl-2">X RPL 2 · Pemrograman Web</option>
+                <option value="xi-rpl-1">XI RPL 1 · Informatika</option>
+                <option value="xi-tkj-1">XI TKJ 1 · Jaringan</option>
+              </select>
+            </div>
+          </div>
+          <div class="topbar-actions">
+            <button class="btn btn-primary" id="addClassBtn" aria-label="Tambah kelas baru">
+              <span data-icon="plus"></span> Tambah Kelas
+            </button>
+            <button class="icon-btn sm" id="menuBtn" aria-label="Buka menu" style="display:none">
+              <span data-icon="menu"></span>
+            </button>
+          </div>
+        </div>
+      </header>
+
+      <!-- Content Area -->
+      <section class="content" id="pageContent">
+        <!-- Halaman awal: Ringkasan Kelas -->
+        <div class="page-enter" id="dashboardPage">
+          <div class="panel panel-pad">
+            <div class="panel-head">
+              <div class="panel-title-row">
+                <span class="title-ico"><span data-icon="target"></span></span>
+                <h3>Ringkasan Kelas</h3>
+              </div>
+              <p>Panduan cepat kondisi kelas dan akses langsung ke fitur utama.</p>
+            </div>
+            <div class="kpi-grid">
+              <div class="kpi-card k-blue" data-kpi="students">
+                <div class="kpi-top">
+                  <span class="kpi-icon tone-blue-soft-bg"><span data-icon="users"></span></span>
+                  <span class="kpi-delta up">+</span>
+                </div>
+                <div class="kpi-value tnum">27</div>
+                <div class="kpi-label">Siswa Aktif</div>
+                <div class="kpi-foot"><span data-icon="arrowUp"></span> dari 27 terdaftar</div>
+              </div>
+              <div class="kpi-card k-violet" data-kpi="materials">
+                <div class="kpi-top">
+                  <span class="kpi-icon tone-violet-soft-bg"><span data-icon="book"></span></span>
+                </div>
+                <div class="kpi-value tnum">12</div>
+                <div class="kpi-label">Materi Terbit</div>
+                <div class="kpi-foot">60% lengkap</div>
+              </div>
+              <div class="kpi-card k-orange" data-kpi="tasks">
+                <div class="kpi-top">
+                  <span class="kpi-icon tone-orange-soft-bg"><span data-icon="clipboard"></span></span>
+                </div>
+                <div class="kpi-value tnum">15</div>
+                <div class="kpi-label">Tugas Aktif</div>
+                <div class="kpi-foot">3 lewat tenggat</div>
+              </div>
+              <div class="kpi-card k-green" data-kpi="progress">
+                <div class="kpi-top">
+                  <span class="kpi-icon tone-green-soft-bg"><span data-icon="checkCircle"></span></span>
+                </div>
+                <div class="kpi-value tnum">84%</div>
+                <div class="kpi-label">Progres Nilai</div>
+                <div class="kpi-foot">Terdapat 21/25 komponen</div>
+              </div>
+            </div>
+            <div class="section-gap">
+              <h4>Kelas Saya</h4>
+              <div class="chip-stack">
+                <span class="chip tone-blue-soft"><span data-icon="school"></span> X RPL 1</span>
+                <span class="chip tone-blue-soft"><span data-icon="school"></span> X RPL 2</span>
+                <span class="chip tone-blue-soft"><span data-icon="school"></span> XI RPL 1</span>
+                <span class="chip tone-blue-soft"><span data-icon="school"></span> XI TKJ 1</span>
+              </div>
+            </div>
+            <div class="section-gap">
+              <button class="btn btn-primary" data-action="open-quick-grades">Input Nilai Cepat <span data-icon="arrowRight"></span></button>
+              <button class="btn btn-ghost" data-action="open-add-class">Tambah Kelas <span data-icon="plus"></span></button>
+              <button class="btn btn-ghost" data-action="open-students">Lihat Daftar Siswa <span data-icon="users"></span></button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Halaman: Input Nilai Cepat -->
+        <div class="page-enter hidden" id="quickGradesPage">
+          <div class="panel panel-pad">
+            <div class="panel-head">
+              <div>
+                <div class="panel-title-row">
+                  <span class="title-ico"><span data-icon="calculator"></span></span>
+                  <h3>Input Nilai Cepat</h3>
+                </div>
+                <p>Edit nilai siswa secara instan. Gunakan Tab/Enter untuk berpindah sel.</p>
+              </div>
+              <div class="toolbar">
+                <div class="toolbar-left">
+                  <label class="select-field">
+                    <span data-icon="users"></span>
+                    <select id="quickGradeClass">
+                      <option value="all">Semua Kelas</option>
+                      <option value="x-rpl-1">X RPL 1</option>
+                      <option value="x-rpl-2">X RPL 2</option>
+                      <option value="xi-rpl-1">XI RPL 1</option>
+                    </select>
+                  </label>
+                  <label class="select-field">
+                    <span data-icon="pencil"></span>
+                    <select id="quickGradeSubject">
+                      <option value="all">Semua Mapel</option>
+                      <option value="inf">Informatika</option>
+                      <option value="pweb">Pemrograman Web</option>
+                      <option value="mtk">Matematika</option>
+                    </select>
+                  </label>
+                </div>
+                <div class="toolbar-right">
+                  <button class="btn btn-primary" id="saveGradesBtn">Simpan Semua Perubahan</button>
+                  <span id="saveStatus" class="muted">Belum ada perubahan</span>
+                </div>
+              </div>
+            </div>
+            <div class="panel-pad" style="margin-top:14px;">
+              <div class="table-panel">
+                <div class="table-scroll">
+                  <table class="data-table" style="min-width:100%;">
+                    <thead>
+                      <tr>
+                        <th style="width:40;">#</th>
+                        <th>Nama Siswa</th>
+                        <th style="width:80;">NIS</th>
+                        <th style="width:100;">Tugas</th>
+                        <th style="width:80;">Kuis</th>
+                        <th style="width:80;">UTS</th>
+                        <th style="width:80;">Praktik</th>
+                        <th style="width:100;">Nilai Akhir</th>
+                        <th style="width:100;">Status</th>
+                      </tr>
+                    </thead>
+                    <tbody id="quickGradeTable">
+                      <!-- Diisi oleh JS -->
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Halaman: Daftar Siswa -->
+        <div class="page-enter hidden" id="studentsPage">
+          <div class="panel panel-pad">
+            <div class="panel-head">
+              <div>
+                <div class="panel-title-row">
+                  <span class="title-ico"><span data-icon="users"></span></span>
+                  <h3>Daftar Siswa</h3>
+                </div>
+                <p>Kelola data siswa dan status kelulusan.</p>
+              </div>
+              <div class="toolbar">
+                <div class="toolbar-left">
+                  <div class="tab-pills" role="tablist">
+                    <button class="tab-pill is-active" data-tab="all">Semua</button>
+                    <button class="tab-pill" data-tab="aktif">Aktif</button>
+                    <button class="tab-pill" data-tab="nonaktif">Nonaktif</button>
+                  </div>
+                  <div class="search-field">
+                    <span data-icon="search"></span>
+                    <input type="search" id="studentSearch" placeholder="Cari nama atau NIS..." aria-label="Cari siswa"/>
+                    <button class="search-clear" data-action="clearStudentSearch" aria-label="Bersihkan pencarian"><span data-icon="close"></span></button>
+                  </div>
+                </div>
+                <div class="toolbar-right">
+                  <button class="btn btn-primary" data-action="addStudent">Tambah Siswa</button>
+                  <button class="btn btn-ghost btn-sm" data-action="importStudents">Impor Massal</button>
+                </div>
+              </div>
+            </div>
+            <div class="panel-pad" style="margin-top:14px;">
+              <div class="table-panel">
+                <div class="table-scroll">
+                  <table class="data-table" style="min-width:100%;">
+                    <thead>
+                      <tr>
+                        <th>#</th>
+                        <th>Nama</th>
+                        <th>NIS</th>
+                        <th>Kelas</th>
+                        <th>Status</th>
+                        <th>Nilai Akhir</th>
+                        <th class="actions-col">Aksi</th>
+                      </tr>
+                    </thead>
+                    <tbody id="studentTable">
+                      <!-- Diisi oleh JS -->
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Halaman: Materi -->
+        <div class="page-enter hidden" id="materialsPage">
+          <div class="panel panel-pad">
+            <div class="panel-head">
+              <div>
+                <div class="panel-title-row">
+                  <span class="title-ico"><span data-icon="image"></span></span>
+                  <h3>Materi Kaya Konten</h3>
+                </div>
+                <p>Buat dan kelola materi pembelajaran dengan judul, deskripsi, gambar, dan video YouTube.</p>
+              </div>
+              <div class="toolbar">
+                <div class="toolbar-left">
+                  <div class="tab-pills" role="tablist">
+                    <button class="tab-pill is-active" data-tab="published">Published</button>
+                    <button class="tab-pill" data-tab="draft">Draft</button>
+                  </div>
+                </div>
+                <div class="toolbar-right">
+                  <button class="btn btn-primary" data-action="addMaterial">Buat Materi Baru</button>
+                </div>
+              </div>
+            </div>
+            <div class="panel-pad" style="margin-top:14px;">
+              <div class="import-preview" style="max-height:200px; overflow:auto; border:1px solid var(--border); border-radius:8px; padding:8px;">
+                <div id="materialsPreview">-- Pilih kelas untuk melihat materi --</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Halaman: Tugas & Pengumpulan -->
+        <div class="page-enter hidden" id="tasksPage">
+          <div class="panel panel-pad">
+            <div class="panel-head">
+              <div>
+                <div class="panel-title-row">
+                  <span class="title-ico"><span data-icon="activity"></span></span>
+                  <h3>Tugas & Pantau Pengumpulan</h3>
+                </div>
+                <p>Monitor status pengumpulan tugas per siswa.</p>
+              </div>
+              <div class="toolbar">
+                <div class="toolbar-left">
+                  <div class="tab-pills" role="tablist">
+                    <button class="tab-pill is-active" data-tab="all">Semua</button>
+                    <button class="tab-pill" data-tab="published">Published</button>
+                    <button class="tab-pill" data-tab="draft">Draft</button>
+                  </div>
+                  <div class="search-field">
+                    <span data-icon="search"></span>
+                    <input type="search" id="taskSearch" placeholder="Cari judul tugas..." aria-label="Cari tugas"/>
+                  </div>
+                </div>
+                <div class="toolbar-right">
+                  <button class="btn btn-primary" data-action="addTask">Buat Tugas Baru</button>
+                </div>
+              </div>
+            </div>
+            <div class="panel-pad" style="margin-top:14px;">
+              <div class="table-panel">
+                <div class="table-scroll">
+                  <table class="data-table" style="min-width:100%;">
+                    <thead>
+                      <tr>
+                        <th>#</th>
+                        <th>Judul Tugas</th>
+                        <th>Kelas</th>
+                        <th>Mapel</th>
+                        <th>Tenggat</th>
+                        <th>Status</th>
+                        <th style="width:120;">Pengumpulan</th>
+                        <th class="actions-col">Aksi</th>
+                      </tr>
+                    </thead>
+                    <tbody id="taskTable">
+                      <!-- Diisi oleh JS -->
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Modals -->
+  <div id="modal-root"></div>
+  <div id="toast-root"></div>
+
+  <script src="js/utils.js"></script>
+  <script src="js/icons.js"></script>
+  <script src="js/data.js"></script>
+  <script src="js/ui.js"></script>
+  <script src="js/app.js"></script>
+  <script src="js/pages/dashboard.js"></script>
+  <script src="js/pages/quick-grades.js"></script>
+  <script src="js/pages/students.js"></script>
+  <script src="js/pages/materials.js"></script>
+  <script src="js/pages/tasks.js"></script>
+</body>
+</html>
