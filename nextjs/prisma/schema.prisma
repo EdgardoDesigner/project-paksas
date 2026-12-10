@@ -1,0 +1,234 @@
+/// Schema Prisma untuk SIFORA — Sistem Informasi Forum Belajar
+/// Tipe: PostgreSQL
+/// Peran: Super Admin, Guru, Siswa
+
+generator client {
+  provider = "prisma-client-js"
+  // Menghasilkan TypeScript typings yang bisa digunakan di seluruh aplikasi Next.js
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ============================================================
+// ENUM & TYPES
+// ============================================================
+
+/// Peran pengguna dalam sistem
+enum Role {
+  SUPER_ADMIN  // Administrator sistem dengan akses penuh ke semua fitur dan data
+  GURU         // Guru/teacher yang bisa membuat kelas, materi, tugas, dan menginput nilai
+  SISWA        // Siswa/student yang bisa mengakses materi, mengumpulkan tugas, dan melihat nilai
+}
+
+/// Status pendaftaran siswa ke kelas
+enum EnrollmentStatus {
+  ACTIVE   // Siswa aktif dalam kelas
+  INACTIVE // Siswa nonaktif (contoh: pindah sekolah, withdrawn)
+}
+
+/// Status tugas dari guru
+enum AssignmentStatus {
+  DRAFT      // Tugas masih dalam tahap penyusunan, belum terpublikasikan ke siswa
+  PUBLISHED  // Tugas terlihat oleh siswa, masih bisa dikumpulkan
+  CLOSED     // Tenggat waktu sudah lewat, tidak bisa lagi mengumpulkan tugas
+}
+
+/// Jenis pengumpulan tugas
+enum SubmissionType {
+  LINK       // Siswa mengirim tautan (URL ke karya, Google Doc, dsb.)
+  FILE       // Siswa mengunggah berkas (PDF, image, video, dsb.)
+  TEXT       // Siswa menulis catatan/tugas langsung di textarea
+}
+
+// ============================================================
+// MODEL UTAMA
+// ============================================================
+
+/// Akun Super Admin, Guru, dan Siswa
+model User {
+  id           String           @id @default(cuid()) // ID unik untuk setiap pengguna
+  role         Role             // Peran: SUPER_ADMIN, GURU, atau SISWA
+  identifier   String           @unique // NIS untuk siswa, NIP/kode untuk guru, username untuk admin
+  email        String           @unique // Alamat email lengkap
+  passwordHash String           // Hash kata sandi (bcrypt atau lainnya)
+  fullName     String           // Nama lengkap pengguna
+  isActive     Boolean          @default(true) // Apakah akun masih aktif
+  createdAt    DateTime         @default(now()) // Waktu pembuatan akun
+  updatedAt    DateTime         @updatedAt // Waktu pembaruan terakhir akun
+
+  // Relasi: Guru mengampu kelas
+  taughtClasses   Class[]                @relation("TeacherClasses")
+  // Relasi: Siswa terdaftar di kelas
+  enrollments     ClassEnrollment[]
+  // Relasi: Materi yang diakses
+  materials       Material[]
+  // Relasi: Catatan progres materi
+  materialNotes   MaterialProgressNote[]
+  // Relasi: Tugas yang dibuat
+  assignments     Assignment[]
+  // Relasi: Pengumpulan tugas siswa
+  submissions     Submission[]
+  // Relasi: Nilai siswa (sebagai guru penginput)
+  gradedByMe      Grade[]                @relation("GradedByTeacher")
+  // Relasi: Log audit yang dilakukan
+  auditLogs       AuditLog[]
+}
+
+/// Kelas & Mata Pelajaran (dibuat oleh Guru)
+model Class {
+  id           String   @id @default(cuid()) // ID unik kelas
+  teacherId    String   // FK ke User (guru pembuat/pengampu)
+  name         String   // Contoh: "X RPL 1", "XI RPL A"
+  subject      String   // Contoh: "Informatika", "Pemrograman Web"
+  academicTerm String   // Contoh: "2026/2027 • Ganjil"
+  code         String?  @unique // Kode kelas opsional (unik)
+  createdAt    DateTime @default(now()) // Waktu kelas dibuat
+  updatedAt    DateTime @updatedAt // Waktu informasi kelas diperbarui
+
+  // Relasi: Guru yang mengampu
+  teacher     User              @relation("TeacherClasses", fields: [teacherId], references: [id], onDelete: Cascade)
+  // Relasi: Daftar siswa di kelas
+  enrollments ClassEnrollment[]
+  // Relasi: Materi belajar
+  materials   Material[]
+  // Relasi: Tugas yang diberikan
+  assignments Assignment[]
+  // Relasi: Nilai siswa
+  grades      Grade[]
+}
+
+/// Keanggotaan Siswa per Kelas (M:N antara User dan Class)
+model ClassEnrollment {
+  id        String           @id @default(cuid()) // ID unik pendaftaran
+  classId   String           // FK ke Class
+  studentId String           // FK ke User (siswa)
+  status    EnrollmentStatus @default(ACTIVE) // STATUS AKTIF / INACTIF per kelas
+  joinedAt  DateTime         @default(now()) // Waktu bergabung ke kelas
+
+  // Relasi ke Class
+  class   Class @relation(fields: [classId], references: [id], onDelete: Cascade)
+  // Relasi ke User (Siswa)
+  student User  @relation(fields: [studentId], references: [id], onDelete: Cascade)
+
+  @@unique([classId, studentId]) // Pastikan siswa hanya terdaftar sekali per kelas
+}
+
+/// Materi Pembelajaran: Judul, Deskripsi, Foto, Video YouTube
+model Material {
+  id             String   @id @default(cuid()) // ID unik materi
+  classId        String   // FK ke Class
+  authorId     String   // FK ke User (guru pengirim)
+  title          String   // Judul materi (contoh: "Dasar HTML modern")
+  description    Text     // Deskripsi materi
+  photoUrl       String?  // URL gambar atau object storage
+  youtubeUrl     String?  // Link YouTube asli
+  youtubeVideoId String?  // ID video YouTube (hasil parse untuk embed)
+  orderIndex     Int      @default(0) // Urutan tampilan topik/bab
+  isPublished    Boolean  @default(true) // Sudah terpublikasikan untuk siswa
+  createdAt      DateTime @default(now()) // Waktu materi dibuat
+  updatedAt      DateTime @updatedAt // Waktu materi diperbarui
+
+  // Relasi ke Class
+  class   Class                  @relation(fields: [classId], references: [id], onDelete: Cascade)
+  // Relasi ke User (Pengirim)
+  author  User                   @relation(fields: [authorId], references: [id], onDelete: Cascade)
+  // Relasi: Catatan progres siswa
+  notes   MaterialProgressNote[]
+}
+
+/// Catatan Progres & Catatan Belajar Siswa per Materi
+model MaterialProgressNote {
+  id           String    @id @default(cuid()) // ID unik catatan progres
+  materialId   String    // FK ke Material
+  studentId    String    // FK ke User (siswa)
+  isCompleted  Boolean   @default(false) // Apakah siswa sudah membaca/materi selesai
+  personalNote String?   // Catatan belajar pribadi dari siswa
+  completedAt  DateTime? // Waktu menandai materi selesai
+  updatedAt    DateTime  @updatedAt // Waktu catatan diperbarui
+
+  // Relasi ke Material
+  material Material @relation(fields: [materialId], references: [id], onDelete: Cascade)
+  // Relasi ke User (Siswa)
+  student  User     @relation(fields: [studentId], references: [id], onDelete: Cascade)
+
+  @@unique([materialId, studentId]) // Satu catatan progres per materi per siswa
+}
+
+/// Tugas Guru
+model Assignment {
+  id             String           @id @default(cuid()) // ID unik tugas
+  classId        String           // FK ke Class
+  createdById    String           // FK ke User (guru pembuat)
+  title          String           // Judul tugas
+  instruction    Text           // Instruksi detail untuk siswa
+  submissionType SubmissionType   @default(LINK) // LINK, FILE, atau TEXT
+  deadline       DateTime         // Tenggat waktu pengumpulan
+  status         AssignmentStatus @default(PUBLISHED) // DRAFT, PUBLISHED, CLOSED
+  createdAt      DateTime         @default(now()) // Waktu tugas dibuat
+  updatedAt      DateTime         @updatedAt // Waktu tugas diperbarui
+
+  // Relasi ke Class
+  class       Class        @relation(fields: [classId], references: [id], onDelete: Cascade)
+  // Relasi ke User (Guru pembuat)
+  createdBy   User         @relation(fields: [createdById], references: [id], onDelete: Cascade)
+  // Relasi: Pengumpulan tugas siswa
+  submissions Submission[]
+}
+
+/// Pengumpulan Tugas Siswa
+model Submission {
+  id            String   @id @default(cuid()) // ID unik pengumpulan
+  assignmentId  String   // FK ke Assignment
+  studentId     String   // FK ke User (siswa)
+  submissionUrl String?  // URL hasil pengumpulan (link, video, dsb.)
+  fileUrl       String?  // URL file yang diunggah (PDF, image, dsb.)
+  note          Text?    // Catatan tambahan dari siswa
+  submittedAt   DateTime @default(now()) // Waktu pengumpulan dikirim
+  updatedAt     DateTime @updatedAt // Waktu pengumpulan diperbarui
+
+  // Relasi ke Assignment
+  assignment Assignment @relation(fields: [assignmentId], references: [id], onDelete: Cascade)
+  // Relasi ke User (Siswa)
+  student    User     @relation(fields: [studentId], references: [id], onDelete: Cascade)
+
+  @@unique([assignmentId, studentId]) // Satu pengumpulan tugas per siswa per tugas
+}
+
+/// Nilai Siswa per Komponen Penilaian
+model Grade {
+  id         String   @id @default(cuid()) // ID unik rekam nilai
+  classId    String   // FK ke Class
+  studentId  String   // FK ke User (siswa)
+  gradedById String?  // FK ke User (guru yang menginput/ koreksi nilai)
+  component  String   // Komponen: "tugas1", "kuis1", "praktik", "UTS", dll
+  score      Float?   // Nilai (0-100), boleh null jika belum dinilai
+  feedback   String?  // Komentar singkat dari guru
+  updatedAt  DateTime @updatedAt // Waktu nilai terakhir diupdate
+
+  // Relasi ke Class
+  class    Class @relation(fields: [classId], references: [id], onDelete: Cascade)
+  // Relasi ke User (Siswa) - dengan nama hubung khusus
+  student  User  @relation("StudentGrades", fields: [studentId], references: [id], onDelete: Cascade)
+  // Relasi ke User (Guru yang menginput) - opsional
+  gradedBy User? @relation("GradedByTeacher", fields: [gradedById], references: [id], onDelete: SetNull)
+
+  @@unique([classId, studentId, component]) // Satu nilai komponen per siswa per kelas
+}
+
+/// Log Audit Super Admin (Riwayat Perubahan Penting)
+model AuditLog {
+  id         String   @id @default(cuid()) // ID unik log audit
+  actorId    String   // FK ke User (Super Admin atau Guru yang melakukan aksi)
+  action     String   // Contoh: "GRADE_CORRECTED", "ASSIGNMENT_UPDATED", "USER_STATUS_CHANGED"
+  targetType String   // Contoh: "GRADE", "ASSIGNMENT", "USER", "CLASS"
+  targetId   String   // ID dari target yang diubah
+  reason     String?  // Alasan/ringkasan perubahan (WAJIB diisi saat koreksi nilai Super Admin)
+  metadata   Json?    // Data tambahan (nilai lama/baru atau ringkasan perubahan)
+  createdAt  DateTime @default(now()) // Waktu log dibuat
+
+  // Relasi ke User (Aktor)
+  actor User @relation(fields: [actorId], references: [id], onDelete: Cascade)
+}

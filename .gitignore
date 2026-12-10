@@ -1,0 +1,34 @@
+# dependencies
+node_modules/
+.pnp
+.pnp.js
+
+# build output
+.next/
+out/
+dist/
+build/
+*.tsbuildinfo
+
+# environment & secrets
+.env
+.env*.local
+.env.*
+!.env.example
+
+# generated oleh tooling
+next-env.d.ts
+*.bak
+nextjs/.agents/
+nextjs/.claude/
+nextjs/.cursor/
+nextjs/.devin/
+
+# log & OS
+*.log
+.DS_Store
+Thumbs.db
+
+# editor
+.vscode/
+.idea/
