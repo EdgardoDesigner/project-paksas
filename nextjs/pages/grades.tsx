@@ -1,9 +1,19 @@
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import Head from "next/head";
+import { useRouter } from "next/router";
+import { getSession } from "../lib/lmsTypes";
 import { siswaShellHtml } from "../lib/siswaShell";
 
 export default function GradesPage() {
+  const router = useRouter();
+  const [authReady, setAuthReady] = useState(false);
   useEffect(() => {
+    const session = getSession();
+    if (!session || session.role !== "siswa") {
+      router.replace(`/login?next=${encodeURIComponent("/grades")}`);
+      return;
+    }
+    setAuthReady(true);
     // Sama seperti halaman siswa; siswa-app.js mendeteksi path /grades
     // dan langsung membuka tab Nilai.
     const script = document.createElement("script");
@@ -17,7 +27,9 @@ export default function GradesPage() {
       const w = window as unknown as { _toastTimer?: number };
       if (w._toastTimer) clearTimeout(w._toastTimer);
     };
-  }, []);
+  }, [router]);
+
+  if (!authReady) return null;
 
   return (
     <>

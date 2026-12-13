@@ -29,6 +29,11 @@ nextjs/.devin/
 .DS_Store
 Thumbs.db
 
+# local demo data / notes
+akun.txt
+perbaikan.txt
+nextjs/.sifora-lms-db.json
+
 # editor
 .vscode/
 .idea/

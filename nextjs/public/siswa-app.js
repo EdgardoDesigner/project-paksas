@@ -157,7 +157,7 @@ async function toggleMaterialDone(matId) {
 
   try {
     await siswaApi("saveProgress", {
-      materialId: Number(matId),
+      materialId: String(matId),
       completed: next,
       note: state.notes[matId] || ""
     });
@@ -177,7 +177,7 @@ async function saveNote(matId) {
   const note = el.value.trim();
   try {
     await siswaApi("saveProgress", {
-      materialId: Number(matId),
+      materialId: String(matId),
       completed: !!state.completedMaterials[matId],
       note
     });
@@ -200,7 +200,7 @@ async function handleSubmitTask(e, assignId) {
 
   try {
     const result = await siswaApi("submitAssignment", {
-      assignmentId: Number(assignId),
+      assignmentId: String(assignId),
       link,
       note
     });

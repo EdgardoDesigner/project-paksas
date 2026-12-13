@@ -401,7 +401,7 @@ async function saveAllGrades() {
   const updates = Object.entries(state.dirtyGrades).map(([key, val]) => {
     const [studentId, comp] = key.split(":");
     return {
-      studentId: Number(studentId),
+      studentId: String(studentId),
       component: comp,
       score: val === "" ? null : Number(val)
     };
@@ -576,7 +576,7 @@ async function toggleStudentStatus(studentId) {
   const student = cls.students.find((s) => String(s.id) === String(studentId));
   if (!student) return;
   try {
-    await guruApi("toggleStudent", { classId: cls.id, studentId: Number(studentId) });
+    await guruApi("toggleStudent", { classId: cls.id, studentId: String(studentId) });
     await loadGuruData(cls.id);
     showToast(`Status ${student.name} diperbarui.`);
   } catch (err) {
@@ -713,7 +713,7 @@ async function deleteMaterial(matId) {
   const cls = getActiveClass();
   if (!cls) return;
   try {
-    await guruApi("deleteMaterial", { materialId: Number(matId) });
+    await guruApi("deleteMaterial", { materialId: String(matId) });
     await loadGuruData(cls.id);
     showToast("Materi dihapus.", "info");
   } catch (err) {

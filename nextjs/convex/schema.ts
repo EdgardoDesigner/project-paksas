@@ -133,4 +133,10 @@ export default defineSchema({
     metadata: v.optional(v.any()),
     createdAt: v.number(),
   }).index("by_actorId", ["actorId"]),
+
+  lmsSnapshots: defineTable({
+    key: v.string(),
+    payload: v.any(),
+    updatedAt: v.number(),
+  }).index("by_key", ["key"]),
 });

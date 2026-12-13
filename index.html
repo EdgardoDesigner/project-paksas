@@ -1,376 +1,1687 @@
 <!DOCTYPE html>
 <html lang="id">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>SIFORA — Dashboard Guru</title>
-  <link rel="stylesheet" href="css/styles.css">
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SIFORA LMS — Artikel, Tugas & Pemeriksaan</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@20..48,400..700,0..1,-50..200&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --navy-950: #0b1d3a;
+      --navy-900: #112a52;
+      --navy-800: #173768;
+      --navy-700: #1e447d;
+      --blue-600: #2563eb;
+      --blue-500: #3b82f6;
+      --blue-50: #eff6ff;
+      --teal-600: #0d9488;
+      --teal-50: #f0fdfa;
+      --purple-600: #7c3aed;
+      --purple-50: #f5f3ff;
+      --green-600: #16a34a;
+      --green-50: #f0fdf4;
+      --orange-600: #ea580c;
+      --orange-50: #fff7ed;
+      --bg-page: #f5f8fc;
+      --surface: #ffffff;
+      --text-main: #0f172a;
+      --text-muted: #64748b;
+      --border: #e2e8f0;
+      --radius-lg: 18px;
+      --radius-md: 14px;
+      --radius-sm: 10px;
+      --shadow-card: 0 10px 28px -8px rgba(15, 23, 42, 0.07), 0 2px 6px rgba(15, 23, 42, 0.03);
+      --shadow-hover: 0 16px 32px -10px rgba(17, 42, 82, 0.11);
+      --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+      --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
+
+    body {
+      font-family: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+      background:
+        radial-gradient(circle at 12% 8%, rgba(37, 99, 235, 0.06), transparent 38%),
+        radial-gradient(circle at 88% 15%, rgba(13, 148, 136, 0.05), transparent 35%),
+        var(--bg-page);
+      color: var(--text-main);
+      line-height: 1.62;
+      min-height: 100vh;
+      padding-bottom: 56px;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .ms {
+      font-family: "Material Symbols Rounded";
+      font-weight: normal;
+      font-style: normal;
+      font-size: 20px;
+      line-height: 1;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      white-space: nowrap;
+      user-select: none;
+      flex-shrink: 0;
+      font-variation-settings: "FILL" 0, "wght" 500, "GRAD" 0, "opsz" 24;
+    }
+
+    .ms-fill { font-variation-settings: "FILL" 1, "wght" 500, "GRAD" 0, "opsz" 24; }
+    .ms-sm { font-size: 16px; }
+    .ms-lg { font-size: 22px; }
+
+    .container {
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 0 16px;
+    }
+
+    /* Topbar */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      background: rgba(255, 255, 255, 0.96);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .topbar-inner {
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 10px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      text-decoration: none;
+      color: var(--navy-900);
+    }
+
+    .brand-badge {
+      width: 38px;
+      height: 38px;
+      border-radius: 11px;
+      background: linear-gradient(145deg, var(--navy-900), var(--blue-600));
+      color: #fff;
+      display: grid;
+      place-items: center;
+      box-shadow: 0 8px 18px rgba(37, 99, 235, 0.24);
+    }
+
+    .brand-title { font-weight: 800; font-size: 16px; line-height: 1.15; letter-spacing: -0.02em; }
+    .brand-sub { font-size: 11.5px; color: var(--text-muted); }
+
+    .topbar-controls {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .mode-switch {
+      display: inline-flex;
+      background: #f1f5f9;
+      padding: 4px;
+      border-radius: 11px;
+      border: 1px solid var(--border);
+    }
+
+    .mode-btn {
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 700;
+      padding: 6px 12px;
+      border-radius: 8px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      transition: background 0.2s var(--ease-out), color 0.2s var(--ease-out), box-shadow 0.2s var(--ease-out);
+    }
+
+    .mode-btn.active {
+      background: #fff;
+      color: var(--blue-600);
+      box-shadow: 0 3px 10px rgba(15, 23, 42, 0.08);
+    }
+
+    select, input[type="text"], input[type="number"], input[type="url"], input[type="date"], textarea {
+      font-family: inherit;
+      font-size: 13px;
+      color: var(--text-main);
+      background: #fff;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 8px 11px;
+      outline: none;
+      width: 100%;
+      transition: border-color 0.2s var(--ease-out), box-shadow 0.2s var(--ease-out);
+    }
+
+    #classSelect {
+      width: auto;
+      max-width: 210px;
+      font-size: 12.5px;
+      font-weight: 600;
+      padding: 7px 10px;
+    }
+
+    select:focus, input:focus, textarea:focus {
+      border-color: var(--blue-600);
+      box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.14);
+    }
+
+    textarea { resize: vertical; min-height: 84px; }
+
+    /* Hero */
+    .hero {
+      position: relative;
+      overflow: hidden;
+      background:
+        linear-gradient(to right, rgba(255, 255, 255, 0.05) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(255, 255, 255, 0.05) 1px, transparent 1px),
+        linear-gradient(125deg, var(--navy-950) 0%, var(--navy-800) 56%, var(--navy-700) 100%);
+      background-size: 38px 38px, 38px 38px, cover;
+      color: #fff;
+      padding: 26px 0;
+      margin-bottom: 18px;
+    }
+
+    .hero-grid {
+      display: grid;
+      grid-template-columns: 1.35fr 0.65fr;
+      gap: 18px;
+      align-items: center;
+    }
+
+    .hero-kicker {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: rgba(255, 255, 255, 0.14);
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      padding: 4px 11px;
+      border-radius: 999px;
+      font-size: 11.5px;
+      font-weight: 700;
+      margin-bottom: 8px;
+    }
+
+    .hero h1 { font-size: clamp(20px, 3vw, 28px); font-weight: 800; line-height: 1.2; letter-spacing: -0.02em; }
+    .hero p { color: rgba(255, 255, 255, 0.86); font-size: 13.5px; margin-top: 6px; }
+
+    .hero-box {
+      background: rgba(255, 255, 255, 0.11);
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      border-radius: var(--radius-md);
+      padding: 14px 16px;
+    }
+
+    .progress-track {
+      height: 10px;
+      background: rgba(255, 255, 255, 0.2);
+      border-radius: 999px;
+      overflow: hidden;
+      margin: 8px 0 6px;
+    }
+
+    .progress-fill {
+      height: 100%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #60a5fa, #34d399);
+      transition: width 0.4s var(--ease-out);
+    }
+
+    /* Navigation Tabs */
+    .tabs-bar {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      background: var(--surface);
+      padding: 7px;
+      border-radius: 15px;
+      border: 1px solid var(--border);
+      box-shadow: var(--shadow-card);
+      margin-bottom: 18px;
+    }
+
+    .tab-btn {
+      flex: 1 1 135px;
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 700;
+      padding: 10px 12px;
+      border-radius: 10px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      transition: background 0.2s var(--ease-out), color 0.2s var(--ease-out);
+    }
+
+    .tab-btn:hover { background: #f8fafc; color: var(--text-main); }
+    .tab-btn.active {
+      background: linear-gradient(135deg, var(--blue-600), #1d4ed8);
+      color: #fff;
+      box-shadow: 0 6px 16px rgba(37, 99, 235, 0.24);
+    }
+
+    .tab-btn.active .ms { font-variation-settings: "FILL" 1, "wght" 600, "GRAD" 0, "opsz" 24; }
+
+    .bottom-nav { display: none; }
+
+    @keyframes fadeSlide {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .fade-slide { animation: fadeSlide 0.24s var(--ease-out) both; }
+
+    /* Cards & Layout */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 18px;
+      box-shadow: var(--shadow-card);
+      margin-bottom: 16px;
+    }
+
+    .card-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-bottom: 14px;
+    }
+
+    .card-title { font-size: 16.5px; font-weight: 800; color: var(--navy-900); }
+    .card-sub { font-size: 12.5px; color: var(--text-muted); }
+
+    .grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+
+    .field { margin-bottom: 12px; }
+    .field label {
+      display: block;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--navy-900);
+      margin-bottom: 5px;
+    }
+
+    /* Article & Chapter Cards */
+    .chapter-card {
+      border: 1px solid var(--border);
+      border-left: 5px solid var(--blue-600);
+      border-radius: var(--radius-md);
+      padding: 16px;
+      background: #fff;
+      margin-bottom: 14px;
+      transition: box-shadow 0.2s var(--ease-out);
+    }
+
+    .chapter-card:hover { box-shadow: var(--shadow-hover); }
+    .chapter-card.locked { border-left-color: #94a3b8; background: #f8fafc; opacity: 0.88; }
+    .chapter-card.completed { border-left-color: var(--green-600); }
+
+    .article-body {
+      margin-top: 10px;
+      padding: 14px;
+      border-radius: 12px;
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      font-size: 13.5px;
+      color: #1e293b;
+      white-space: pre-line;
+    }
+
+    .article-callout {
+      margin-top: 10px;
+      padding: 11px 13px;
+      border-radius: 10px;
+      background: var(--blue-50);
+      border-left: 4px solid var(--blue-600);
+      font-size: 12.5px;
+      color: var(--navy-900);
+    }
+
+    .sub-list { margin-top: 12px; display: grid; gap: 10px; }
+
+    .sub-item {
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 13px;
+      background: #fafcff;
+    }
+
+    .sub-item.locked { background: #f1f5f9; opacity: 0.82; }
+
+    .media-row {
+      margin-top: 10px;
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 12px;
+    }
+
+    .media-row img {
+      width: 100%;
+      height: 190px;
+      object-fit: cover;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      display: block;
+    }
+
+    .yt-box {
+      position: relative;
+      padding-bottom: 56.25%;
+      height: 0;
+      border-radius: 10px;
+      overflow: hidden;
+      background: #0f172a;
+    }
+
+    .yt-box iframe {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      border: 0;
+    }
+
+    /* Quiz */
+    .option-list { display: grid; gap: 8px; margin-top: 10px; }
+    .option-item {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      padding: 10px 12px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      background: #fff;
+      cursor: pointer;
+      font-size: 13px;
+      font-weight: 600;
+      transition: border-color 0.15s, background 0.15s;
+    }
+    .option-item:hover { border-color: var(--blue-500); background: var(--blue-50); }
+    .option-item input { width: auto; flex-shrink: 0; }
+
+    /* Tables */
+    .table-wrap {
+      overflow-x: auto;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+    }
+
+    table { width: 100%; border-collapse: collapse; font-size: 13px; background: #fff; }
+    th {
+      background: #f8fafc;
+      color: var(--navy-900);
+      font-weight: 700;
+      text-align: left;
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--border);
+      white-space: nowrap;
+    }
+
+    td { padding: 10px 12px; border-bottom: 1px solid #f1f5f9; vertical-align: middle; }
+    tr:last-child td { border-bottom: none; }
+
+    .grade-in {
+      width: 76px;
+      text-align: center;
+      font-weight: 700;
+      padding: 6px 8px !important;
+    }
+
+    .grade-in.dirty { border-color: var(--orange-600); background: var(--orange-50); }
+
+    /* Buttons & Badges */
+    .btn {
+      font-family: inherit;
+      font-size: 12.5px;
+      font-weight: 700;
+      border: none;
+      border-radius: 9px;
+      padding: 8px 13px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: transform 0.15s var(--ease-spring), opacity 0.15s;
+    }
+
+    .btn:hover:not(:disabled) { transform: translateY(-1px); }
+    .btn:active:not(:disabled) { transform: scale(0.98); }
+    .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+    .btn-primary { background: linear-gradient(135deg, var(--blue-600), #1d4ed8); color: #fff; }
+    .btn-success { background: linear-gradient(135deg, var(--green-600), #15803d); color: #fff; }
+    .btn-purple { background: linear-gradient(135deg, var(--purple-600), #6d28d9); color: #fff; }
+    .btn-teal { background: linear-gradient(135deg, var(--teal-600), #0f766e); color: #fff; }
+    .btn-navy { background: var(--navy-800); color: #fff; }
+    .btn-ghost { background: #f1f5f9; color: var(--text-main); }
+    .btn-sm { padding: 6px 10px; font-size: 11.5px; }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+    }
+
+    .b-blue { background: var(--blue-50); color: var(--blue-600); }
+    .b-green { background: var(--green-50); color: var(--green-600); }
+    .b-purple { background: var(--purple-50); color: var(--purple-600); }
+    .b-orange { background: var(--orange-50); color: var(--orange-600); }
+    .b-gray { background: #f1f5f9; color: var(--text-muted); }
+
+    .empty-state {
+      text-align: center;
+      padding: 32px 16px;
+      color: var(--text-muted);
+      font-size: 13.5px;
+      background: #f8fafc;
+      border: 1px dashed var(--border);
+      border-radius: var(--radius-md);
+    }
+
+    .toast {
+      position: fixed;
+      bottom: 22px;
+      right: 18px;
+      background: var(--navy-950);
+      color: #fff;
+      padding: 11px 15px;
+      border-radius: 11px;
+      font-size: 12.5px;
+      font-weight: 600;
+      z-index: 120;
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      opacity: 0;
+      transform: translateY(12px);
+      pointer-events: none;
+      box-shadow: 0 10px 25px rgba(15, 23, 42, 0.25);
+      transition: opacity 0.22s var(--ease-out), transform 0.22s var(--ease-out);
+    }
+
+    .toast.show { opacity: 1; transform: translateY(0); }
+
+    @media (max-width: 780px) {
+      body { padding-bottom: 84px; }
+      .tabs-bar { display: none; }
+      .bottom-nav {
+        display: grid;
+        position: fixed;
+        bottom: 0; left: 0; right: 0;
+        z-index: 60;
+        background: rgba(255, 255, 255, 0.98);
+        border-top: 1px solid var(--border);
+        padding: 6px;
+        box-shadow: 0 -6px 20px rgba(15, 23, 42, 0.08);
+      }
+      .bottom-nav.siswa-nav { grid-template-columns: repeat(3, 1fr); }
+      .bottom-nav.guru-nav { grid-template-columns: repeat(5, 1fr); }
+      .bottom-btn {
+        border: none;
+        background: transparent;
+        color: var(--text-muted);
+        font-family: inherit;
+        font-size: 10px;
+        font-weight: 700;
+        padding: 5px 2px;
+        border-radius: 9px;
+        cursor: pointer;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 2px;
+      }
+      .bottom-btn.active { color: var(--blue-600); background: var(--blue-50); }
+      .bottom-btn.active .ms { font-variation-settings: "FILL" 1, "wght" 600, "GRAD" 0, "opsz" 24; }
+      .hero-grid, .grid-2, .grid-3 { grid-template-columns: 1fr; }
+      .brand-sub { display: none; }
+    }
+  </style>
 </head>
 <body>
-  <div class="app-shell">
-    <!-- Sidebar Kiri (Desktop) -->
-    <aside class="sidebar" id="sidebar">
-      <div class="sidebar-brand">
-        <div class="brand-mark">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
-            <path d="M12 3v7l5 5"/>
-            <path d="M19 21V5a2 2 0 0 0-2-2H7l-4 4V3"/>
-          </svg>
-        </div>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a href="#top" class="brand" onclick="return false;">
+        <div class="brand-badge"><span class="ms ms-fill ms-sm">menu_book</span></div>
         <div>
-          <strong class="brand-text">SIFORA</strong>
-          <span>Sistem Informasi FOKUS</span>
+          <div class="brand-title">SIFORA</div>
+          <div class="brand-sub">Artikel Materi • Tugas • Nilai</div>
+        </div>
+      </a>
+
+      <div class="topbar-controls">
+        <select id="classSelect" aria-label="Pilih Kelas" onchange="changeClass(this.value)"></select>
+        <div class="mode-switch" role="tablist">
+          <button type="button" class="mode-btn active" id="modeSiswa" onclick="setRole('siswa')">
+            <span class="ms ms-sm">school</span>
+            <span>Siswa</span>
+          </button>
+          <button type="button" class="mode-btn" id="modeGuru" onclick="setRole('guru')">
+            <span class="ms ms-sm">co_present</span>
+            <span>Guru</span>
+          </button>
         </div>
       </div>
-      <span class="role-chip">GURU</span>
-      <div class="sidebar-foot">
-        <div class="system-state">
-          <span class="dot-live"></span>
-          <span>Online</span>
+    </div>
+  </header>
+
+  <section class="hero" id="top">
+    <div class="container hero-grid">
+      <div>
+        <div class="hero-kicker">
+          <span class="ms ms-sm">auto_awesome</span>
+          <span id="heroBadge">MODE SISWA</span>
         </div>
+        <h1 id="heroTitle">Ruang Belajar SIFORA</h1>
+        <p id="heroDesc">Baca artikel bab berurutan, kerjakan quiz, dan kumpulkan tugas dengan alur yang jelas.</p>
       </div>
-      <nav class="sidebar-nav">
-        <div class="nav-label">Menu Utama</div>
-        <a href="#dashboard" class="nav-item is-active" data-page="dashboard">
-          <span class="nav-icon"><span data-icon="grid"></span></span>
-          <span class="nav-text">Ringkasan Kelas</span>
-        </a>
-        <a href="#quick-grades" class="nav-item" data-page="quick-grades">
-          <span class="nav-icon"><span data-icon="clipboard"></span></span>
-          <span class="nav-text">Input Nilai Cepat</span>
-        </a>
-        <a href="#students" class="nav-item" data-page="students">
-          <span class="nav-icon"><span data-icon="users"></span></span>
-          <span class="nav-text">Daftar Siswa</span>
-        </a>
-        <a href="#materials" class="nav-item" data-page="materials">
-          <span class="nav-icon"><span data-icon="book"></span></span>
-          <span class="nav-text">Materi</span>
-        </a>
-        <a href="#tasks" class="nav-item" data-page="tasks">
-          <span class="nav-icon"><span data-icon="activity"></span></span>
-          <span class="nav-text">Tugas & Pengumpulan</span>
-        </a>
-      </nav>
-    </aside>
 
-    <!-- Main Content -->
-    <main class="main">
-      <!-- Topbar -->
-      <header class="topbar" id="topbar">
-        <div class="topbar-title">
-          <h1 id="pageTitle">Ringkasan Kelas</h1>
-          <p class="crumb"><span>SIFORA</span><span id="crumbCurrent">Ringkasan</span></p>
+      <div class="hero-box">
+        <div style="display:flex; justify-content:space-between; font-size:12px; font-weight:700;">
+          <span id="heroStatLabel">Progres Materi</span>
+          <span id="heroStatPct">0%</span>
         </div>
-        <div class="topbar-controls">
-          <div class="quick-filters">
-            <div class="select-field">
-              <span data-icon="filter"></span>
-              <select id="quickClassFilter" aria-label="Pilih kelas aktif">
-                <option value="all">Semua Kelas</option>
-                <option value="x-rpl-1">X RPL 1 · Informatika</option>
-                <option value="x-rpl-2">X RPL 2 · Pemrograman Web</option>
-                <option value="xi-rpl-1">XI RPL 1 · Informatika</option>
-                <option value="xi-tkj-1">XI TKJ 1 · Jaringan</option>
-              </select>
-            </div>
-          </div>
-          <div class="topbar-actions">
-            <button class="btn btn-primary" id="addClassBtn" aria-label="Tambah kelas baru">
-              <span data-icon="plus"></span> Tambah Kelas
-            </button>
-            <button class="icon-btn sm" id="menuBtn" aria-label="Buka menu" style="display:none">
-              <span data-icon="menu"></span>
-            </button>
-          </div>
+        <div class="progress-track">
+          <div class="progress-fill" id="heroBar" style="width:0%"></div>
         </div>
-      </header>
+        <div style="font-size:11.5px; opacity:0.88;" id="heroStatSub">Memuat kelas...</div>
+      </div>
+    </div>
+  </section>
 
-      <!-- Content Area -->
-      <section class="content" id="pageContent">
-        <!-- Halaman awal: Ringkasan Kelas -->
-        <div class="page-enter" id="dashboardPage">
-          <div class="panel panel-pad">
-            <div class="panel-head">
-              <div class="panel-title-row">
-                <span class="title-ico"><span data-icon="target"></span></span>
-                <h3>Ringkasan Kelas</h3>
-              </div>
-              <p>Panduan cepat kondisi kelas dan akses langsung ke fitur utama.</p>
-            </div>
-            <div class="kpi-grid">
-              <div class="kpi-card k-blue" data-kpi="students">
-                <div class="kpi-top">
-                  <span class="kpi-icon tone-blue-soft-bg"><span data-icon="users"></span></span>
-                  <span class="kpi-delta up">+</span>
-                </div>
-                <div class="kpi-value tnum">27</div>
-                <div class="kpi-label">Siswa Aktif</div>
-                <div class="kpi-foot"><span data-icon="arrowUp"></span> dari 27 terdaftar</div>
-              </div>
-              <div class="kpi-card k-violet" data-kpi="materials">
-                <div class="kpi-top">
-                  <span class="kpi-icon tone-violet-soft-bg"><span data-icon="book"></span></span>
-                </div>
-                <div class="kpi-value tnum">12</div>
-                <div class="kpi-label">Materi Terbit</div>
-                <div class="kpi-foot">60% lengkap</div>
-              </div>
-              <div class="kpi-card k-orange" data-kpi="tasks">
-                <div class="kpi-top">
-                  <span class="kpi-icon tone-orange-soft-bg"><span data-icon="clipboard"></span></span>
-                </div>
-                <div class="kpi-value tnum">15</div>
-                <div class="kpi-label">Tugas Aktif</div>
-                <div class="kpi-foot">3 lewat tenggat</div>
-              </div>
-              <div class="kpi-card k-green" data-kpi="progress">
-                <div class="kpi-top">
-                  <span class="kpi-icon tone-green-soft-bg"><span data-icon="checkCircle"></span></span>
-                </div>
-                <div class="kpi-value tnum">84%</div>
-                <div class="kpi-label">Progres Nilai</div>
-                <div class="kpi-foot">Terdapat 21/25 komponen</div>
-              </div>
-            </div>
-            <div class="section-gap">
-              <h4>Kelas Saya</h4>
-              <div class="chip-stack">
-                <span class="chip tone-blue-soft"><span data-icon="school"></span> X RPL 1</span>
-                <span class="chip tone-blue-soft"><span data-icon="school"></span> X RPL 2</span>
-                <span class="chip tone-blue-soft"><span data-icon="school"></span> XI RPL 1</span>
-                <span class="chip tone-blue-soft"><span data-icon="school"></span> XI TKJ 1</span>
-              </div>
-            </div>
-            <div class="section-gap">
-              <button class="btn btn-primary" data-action="open-quick-grades">Input Nilai Cepat <span data-icon="arrowRight"></span></button>
-              <button class="btn btn-ghost" data-action="open-add-class">Tambah Kelas <span data-icon="plus"></span></button>
-              <button class="btn btn-ghost" data-action="open-students">Lihat Daftar Siswa <span data-icon="users"></span></button>
-            </div>
-          </div>
-        </div>
-
-        <!-- Halaman: Input Nilai Cepat -->
-        <div class="page-enter hidden" id="quickGradesPage">
-          <div class="panel panel-pad">
-            <div class="panel-head">
-              <div>
-                <div class="panel-title-row">
-                  <span class="title-ico"><span data-icon="calculator"></span></span>
-                  <h3>Input Nilai Cepat</h3>
-                </div>
-                <p>Edit nilai siswa secara instan. Gunakan Tab/Enter untuk berpindah sel.</p>
-              </div>
-              <div class="toolbar">
-                <div class="toolbar-left">
-                  <label class="select-field">
-                    <span data-icon="users"></span>
-                    <select id="quickGradeClass">
-                      <option value="all">Semua Kelas</option>
-                      <option value="x-rpl-1">X RPL 1</option>
-                      <option value="x-rpl-2">X RPL 2</option>
-                      <option value="xi-rpl-1">XI RPL 1</option>
-                    </select>
-                  </label>
-                  <label class="select-field">
-                    <span data-icon="pencil"></span>
-                    <select id="quickGradeSubject">
-                      <option value="all">Semua Mapel</option>
-                      <option value="inf">Informatika</option>
-                      <option value="pweb">Pemrograman Web</option>
-                      <option value="mtk">Matematika</option>
-                    </select>
-                  </label>
-                </div>
-                <div class="toolbar-right">
-                  <button class="btn btn-primary" id="saveGradesBtn">Simpan Semua Perubahan</button>
-                  <span id="saveStatus" class="muted">Belum ada perubahan</span>
-                </div>
-              </div>
-            </div>
-            <div class="panel-pad" style="margin-top:14px;">
-              <div class="table-panel">
-                <div class="table-scroll">
-                  <table class="data-table" style="min-width:100%;">
-                    <thead>
-                      <tr>
-                        <th style="width:40;">#</th>
-                        <th>Nama Siswa</th>
-                        <th style="width:80;">NIS</th>
-                        <th style="width:100;">Tugas</th>
-                        <th style="width:80;">Kuis</th>
-                        <th style="width:80;">UTS</th>
-                        <th style="width:80;">Praktik</th>
-                        <th style="width:100;">Nilai Akhir</th>
-                        <th style="width:100;">Status</th>
-                      </tr>
-                    </thead>
-                    <tbody id="quickGradeTable">
-                      <!-- Diisi oleh JS -->
-                    </tbody>
-                  </table>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <!-- Halaman: Daftar Siswa -->
-        <div class="page-enter hidden" id="studentsPage">
-          <div class="panel panel-pad">
-            <div class="panel-head">
-              <div>
-                <div class="panel-title-row">
-                  <span class="title-ico"><span data-icon="users"></span></span>
-                  <h3>Daftar Siswa</h3>
-                </div>
-                <p>Kelola data siswa dan status kelulusan.</p>
-              </div>
-              <div class="toolbar">
-                <div class="toolbar-left">
-                  <div class="tab-pills" role="tablist">
-                    <button class="tab-pill is-active" data-tab="all">Semua</button>
-                    <button class="tab-pill" data-tab="aktif">Aktif</button>
-                    <button class="tab-pill" data-tab="nonaktif">Nonaktif</button>
-                  </div>
-                  <div class="search-field">
-                    <span data-icon="search"></span>
-                    <input type="search" id="studentSearch" placeholder="Cari nama atau NIS..." aria-label="Cari siswa"/>
-                    <button class="search-clear" data-action="clearStudentSearch" aria-label="Bersihkan pencarian"><span data-icon="close"></span></button>
-                  </div>
-                </div>
-                <div class="toolbar-right">
-                  <button class="btn btn-primary" data-action="addStudent">Tambah Siswa</button>
-                  <button class="btn btn-ghost btn-sm" data-action="importStudents">Impor Massal</button>
-                </div>
-              </div>
-            </div>
-            <div class="panel-pad" style="margin-top:14px;">
-              <div class="table-panel">
-                <div class="table-scroll">
-                  <table class="data-table" style="min-width:100%;">
-                    <thead>
-                      <tr>
-                        <th>#</th>
-                        <th>Nama</th>
-                        <th>NIS</th>
-                        <th>Kelas</th>
-                        <th>Status</th>
-                        <th>Nilai Akhir</th>
-                        <th class="actions-col">Aksi</th>
-                      </tr>
-                    </thead>
-                    <tbody id="studentTable">
-                      <!-- Diisi oleh JS -->
-                    </tbody>
-                  </table>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <!-- Halaman: Materi -->
-        <div class="page-enter hidden" id="materialsPage">
-          <div class="panel panel-pad">
-            <div class="panel-head">
-              <div>
-                <div class="panel-title-row">
-                  <span class="title-ico"><span data-icon="image"></span></span>
-                  <h3>Materi Kaya Konten</h3>
-                </div>
-                <p>Buat dan kelola materi pembelajaran dengan judul, deskripsi, gambar, dan video YouTube.</p>
-              </div>
-              <div class="toolbar">
-                <div class="toolbar-left">
-                  <div class="tab-pills" role="tablist">
-                    <button class="tab-pill is-active" data-tab="published">Published</button>
-                    <button class="tab-pill" data-tab="draft">Draft</button>
-                  </div>
-                </div>
-                <div class="toolbar-right">
-                  <button class="btn btn-primary" data-action="addMaterial">Buat Materi Baru</button>
-                </div>
-              </div>
-            </div>
-            <div class="panel-pad" style="margin-top:14px;">
-              <div class="import-preview" style="max-height:200px; overflow:auto; border:1px solid var(--border); border-radius:8px; padding:8px;">
-                <div id="materialsPreview">-- Pilih kelas untuk melihat materi --</div>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <!-- Halaman: Tugas & Pengumpulan -->
-        <div class="page-enter hidden" id="tasksPage">
-          <div class="panel panel-pad">
-            <div class="panel-head">
-              <div>
-                <div class="panel-title-row">
-                  <span class="title-ico"><span data-icon="activity"></span></span>
-                  <h3>Tugas & Pantau Pengumpulan</h3>
-                </div>
-                <p>Monitor status pengumpulan tugas per siswa.</p>
-              </div>
-              <div class="toolbar">
-                <div class="toolbar-left">
-                  <div class="tab-pills" role="tablist">
-                    <button class="tab-pill is-active" data-tab="all">Semua</button>
-                    <button class="tab-pill" data-tab="published">Published</button>
-                    <button class="tab-pill" data-tab="draft">Draft</button>
-                  </div>
-                  <div class="search-field">
-                    <span data-icon="search"></span>
-                    <input type="search" id="taskSearch" placeholder="Cari judul tugas..." aria-label="Cari tugas"/>
-                  </div>
-                </div>
-                <div class="toolbar-right">
-                  <button class="btn btn-primary" data-action="addTask">Buat Tugas Baru</button>
-                </div>
-              </div>
-            </div>
-            <div class="panel-pad" style="margin-top:14px;">
-              <div class="table-panel">
-                <div class="table-scroll">
-                  <table class="data-table" style="min-width:100%;">
-                    <thead>
-                      <tr>
-                        <th>#</th>
-                        <th>Judul Tugas</th>
-                        <th>Kelas</th>
-                        <th>Mapel</th>
-                        <th>Tenggat</th>
-                        <th>Status</th>
-                        <th style="width:120;">Pengumpulan</th>
-                        <th class="actions-col">Aksi</th>
-                      </tr>
-                    </thead>
-                    <tbody id="taskTable">
-                      <!-- Diisi oleh JS -->
-                    </tbody>
-                  </table>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
-    </main>
+  <div class="container">
+    <div class="tabs-bar" id="desktopTabs"></div>
+    <main id="mainView"></main>
   </div>
 
-  <!-- Modals -->
-  <div id="modal-root"></div>
-  <div id="toast-root"></div>
+  <nav class="bottom-nav" id="mobileNav"></nav>
 
-  <script src="js/utils.js"></script>
-  <script src="js/icons.js"></script>
-  <script src="js/data.js"></script>
-  <script src="js/ui.js"></script>
-  <script src="js/app.js"></script>
-  <script src="js/pages/dashboard.js"></script>
-  <script src="js/pages/quick-grades.js"></script>
-  <script src="js/pages/students.js"></script>
-  <script src="js/pages/materials.js"></script>
-  <script src="js/pages/tasks.js"></script>
+  <div class="toast" id="toast">
+    <span class="ms ms-sm" id="toastIcon">check_circle</span>
+    <span id="toastMsg"></span>
+  </div>
+
+  <script>
+    const STORAGE_KEY = "sifora_lms_state_v1";
+
+    function getDefaultData() {
+      return {
+        role: "siswa",
+        activeClassId: "cls-1",
+        siswaTab: "materi",
+        guruTab: "cek-tugas",
+        completedSubIds: { "sub-1a": true },
+        quizAnswers: {},
+        dirtyGrades: {},
+        submissions: {
+          "asg-1": {
+            "st-1": {
+              link: "https://docs.google.com/document/d/contoh-tugas-alya",
+              answerText: "Sudah menyertakan diagram alir percabangan diskon >= Rp100.000 dan contoh kasus belanja Rp150.000.",
+              checklistDone: true,
+              submittedAt: "2026-12-10 14:20",
+              score: 90,
+              teacherNote: "Alur percabangan sudah tepat dan jelas."
+            },
+            "st-2": {
+              link: "https://drive.google.com/file/d/contoh-tugas-bima",
+              answerText: "Flowchart diskon kasir sudah dibuat sesuai langkah input-proses-output.",
+              checklistDone: true,
+              submittedAt: "2026-12-11 08:05",
+              score: null,
+              teacherNote: ""
+            }
+          }
+        },
+        classes: [
+          {
+            id: "cls-1",
+            name: "X RPL 1",
+            subject: "Informatika",
+            students: [
+              { id: "st-1", nis: "261001", name: "Alya Putri", quizScore: 92, taskScore: 90, examScore: 91 },
+              { id: "st-2", nis: "261002", name: "Bima Satria", quizScore: 84, taskScore: null, examScore: 86 },
+              { id: "st-3", nis: "261003", name: "Citra Dewi", quizScore: 95, taskScore: null, examScore: 94 }
+            ],
+            chapters: [
+              {
+                id: "ch-1",
+                title: "Bab 1: Dasar Algoritma & Berpikir Komputasional",
+                readTime: "6 menit baca",
+                description: "Artikel panduan menyusun langkah logis dan memecah masalah kompleks.",
+                highlight: "Kunci utama algoritma yang baik: jelas urutannya, terukur langkahnya, dan berhenti di kondisi akhir.",
+                articleBody: "Dalam kehidupan sehari-hari, kita sering menyelesaikan masalah tanpa sadar menggunakan pola algoritma—misalnya menyusun jadwal belajar atau menghitung kembalian.\n\nSaat merancang solusi digital, pecah masalah besar menjadi bagian kecil (dekomposisi), lalu urutkan langkah dari input, proses percabangan/perulangan, hingga output.",
+                photoUrl: "https://images.unsplash.com/photo-1515879218367-8466d910aaa4?auto=format&fit=crop&w=900&q=70",
+                youtubeUrl: "https://www.youtube.com/watch?v=8mAITcxy710",
+                subChapters: [
+                  {
+                    id: "sub-1a",
+                    title: "Sub-bab 1.1: Percabangan IF-ELSE",
+                    readTime: "4 menit baca",
+                    description: "Mengambil keputusan berdasarkan kondisi benar/salah.",
+                    highlight: "Gunakan kondisi yang saling melengkapi agar tidak ada kasus yang terlewat.",
+                    articleBody: "Percabangan membantu program memilih jalur aksi. Misalnya, jika nilai >= 75 maka Lulus, selain itu Perlu Latihan Tambahan.",
+                    photoUrl: "",
+                    youtubeUrl: ""
+                  },
+                  {
+                    id: "sub-1b",
+                    title: "Sub-bab 1.2: Perulangan (Loop)",
+                    readTime: "4 menit baca",
+                    description: "Menjalankan proses berulang secara ringkas.",
+                    highlight: "Pastikan syarat berhenti perulangan selalu tercapai agar tidak terjadi infinite loop.",
+                    articleBody: "Daripada menulis kode yang sama berulang kali, perulangan mengeksekusi blok instruksi selama syarat terpenuhi.",
+                    photoUrl: "",
+                    youtubeUrl: ""
+                  }
+                ]
+              },
+              {
+                id: "ch-2",
+                title: "Bab 2: Struktur Data & Pengolahan Informasi",
+                readTime: "5 menit baca",
+                description: "Terbuka setelah Bab 1 dan seluruh sub-babnya ditandai selesai.",
+                highlight: "Struktur data yang tepat membuat pencarian dan pengelolaan data lebih cepat.",
+                articleBody: "Setelah memahami alur logika dan perulangan, kita menyimpan kumpulan data terstruktur menggunakan array atau daftar terurut.",
+                photoUrl: "https://images.unsplash.com/photo-1555066931-4365d14bab8c?auto=format&fit=crop&w=900&q=70",
+                youtubeUrl: "https://www.youtube.com/watch?v=kqtD5dpn9C8",
+                subChapters: []
+              }
+            ],
+            assignments: [
+              {
+                id: "asg-1",
+                title: "Tugas 1: Rancangan Alur Kasir & Diskon",
+                deadline: "2026-12-16",
+                instruction: "Buat rancangan alur kasir (boleh diagram/dokumen/catatan) dengan aturan diskon 10% untuk belanja minimal Rp100.000, lalu kirim tautan dan ringkasan jawabanmu."
+              }
+            ],
+            quizzes: [
+              {
+                id: "qz-1",
+                title: "Quiz 1: Logika Percabangan",
+                description: "Uji pemahamanmu sebelum lanjut.",
+                textBody: "Aturan: jika total >= 100.000 dapat diskon, selain itu normal.",
+                photoUrl: "",
+                youtubeUrl: "",
+                question: "Jika total belanja Rp95.000, maka?",
+                options: ["Mendapat diskon", "Harga normal", "Gratis ongkir"],
+                correctIndex: 1
+              }
+            ]
+          }
+        ]
+      };
+    }
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return getDefaultData();
+        const parsed = JSON.parse(raw);
+        if (!parsed || !Array.isArray(parsed.classes) || parsed.classes.length === 0) {
+          return getDefaultData();
+        }
+        parsed.dirtyGrades = {};
+        return parsed;
+      } catch {
+        return getDefaultData();
+      }
+    }
+
+    function saveState() {
+      try {
+        const copy = { ...db, dirtyGrades: {} };
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(copy));
+      } catch {
+        // Ignore storage quota errors
+      }
+    }
+
+    const db = loadState();
+    const ACTIVE_STUDENT_ID = "st-1";
+
+    function escapeHtml(str) {
+      return String(str ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+    }
+
+    function getClass() {
+      return db.classes.find((c) => c.id === db.activeClassId) || db.classes[0];
+    }
+
+    function extractYT(url) {
+      if (!url) return "";
+      const m = url.match(/(?:youtube\.com\/(?:watch\?v=|embed\/|shorts\/)|youtu\.be\/)([A-Za-z0-9_-]{6,})/);
+      return m ? m[1] : "";
+    }
+
+    function showToast(msg, icon = "check_circle") {
+      const el = document.getElementById("toast");
+      document.getElementById("toastIcon").textContent = icon;
+      document.getElementById("toastMsg").textContent = msg;
+      el.classList.add("show");
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => el.classList.remove("show"), 2600);
+    }
+
+    function setRole(role) {
+      db.role = role;
+      saveState();
+      document.getElementById("modeSiswa").classList.toggle("active", role === "siswa");
+      document.getElementById("modeGuru").classList.toggle("active", role === "guru");
+      renderChrome();
+      renderView(true);
+    }
+
+    function changeClass(id) {
+      db.activeClassId = id;
+      db.dirtyGrades = {};
+      saveState();
+      renderChrome();
+      renderView(true);
+    }
+
+    function switchSubTab(tab) {
+      if (db.role === "siswa") db.siswaTab = tab;
+      else db.guruTab = tab;
+      saveState();
+      renderChrome();
+      renderView(true);
+    }
+
+    function buildSequenceState(cls) {
+      const items = [];
+      cls.chapters.forEach((ch) => {
+        if (ch.subChapters && ch.subChapters.length > 0) {
+          ch.subChapters.forEach((sub) => items.push({ id: sub.id }));
+        } else {
+          items.push({ id: ch.id });
+        }
+      });
+
+      let prevDone = true;
+      const unlockedMap = {};
+      const doneMap = {};
+      let doneCount = 0;
+
+      items.forEach((it) => {
+        const done = !!db.completedSubIds[it.id];
+        unlockedMap[it.id] = prevDone;
+        doneMap[it.id] = done;
+        if (done) doneCount++;
+        prevDone = prevDone && done;
+      });
+
+      const pct = items.length > 0 ? Math.round((doneCount / items.length) * 100) : 0;
+      return { totalItems: items.length, doneCount, pct, unlockedMap, doneMap };
+    }
+
+    function isChapterCompleted(ch, seq) {
+      if (ch.subChapters && ch.subChapters.length > 0) {
+        return ch.subChapters.every((s) => !!seq.doneMap[s.id]);
+      }
+      return !!seq.doneMap[ch.id];
+    }
+
+    function renderChrome() {
+      const cls = getClass();
+      document.getElementById("modeSiswa").classList.toggle("active", db.role === "siswa");
+      document.getElementById("modeGuru").classList.toggle("active", db.role === "guru");
+
+      document.getElementById("classSelect").innerHTML = db.classes
+        .map((c) => `<option value="${escapeHtml(c.id)}" ${c.id === cls.id ? "selected" : ""}>${escapeHtml(c.name)} — ${escapeHtml(c.subject)}</option>`)
+        .join("");
+
+      const deskTabs = document.getElementById("desktopTabs");
+      const mobNav = document.getElementById("mobileNav");
+
+      if (db.role === "siswa") {
+        const seq = buildSequenceState(cls);
+        document.getElementById("heroBadge").textContent = `MODE SISWA • ${cls.name} (${cls.subject})`;
+        document.getElementById("heroTitle").textContent = `Artikel & Tugas — ${cls.subject}`;
+        document.getElementById("heroDesc").textContent = "Baca artikel berurutan, kerjakan quiz, lalu kirim tugasmu dengan lengkap.";
+        document.getElementById("heroStatLabel").textContent = "Progres Materi Berurutan";
+        document.getElementById("heroStatPct").textContent = `${seq.pct}%`;
+        document.getElementById("heroBar").style.width = `${seq.pct}%`;
+        document.getElementById("heroStatSub").textContent = `${seq.doneCount}/${seq.totalItems} bagian selesai • ${cls.assignments.length} tugas`;
+
+        const tabs = [
+          { id: "materi", icon: "article", label: "Artikel Bab" },
+          { id: "tugas", icon: "assignment_turned_in", label: `Tugas (${cls.assignments.length})` },
+          { id: "quiz", icon: "quiz", label: `Quiz (${cls.quizzes.length})` }
+        ];
+        deskTabs.innerHTML = tabs
+          .map((t) => `<button type="button" class="tab-btn ${db.siswaTab === t.id ? "active" : ""}" onclick="switchSubTab('${t.id}')"><span class="ms">${t.icon}</span><span>${t.label}</span></button>`)
+          .join("");
+
+        mobNav.className = "bottom-nav siswa-nav";
+        mobNav.innerHTML = tabs
+          .map((t) => `<button type="button" class="bottom-btn ${db.siswaTab === t.id ? "active" : ""}" onclick="switchSubTab('${t.id}')"><span class="ms">${t.icon}</span><span>${t.label.split(" ")[0]}</span></button>`)
+          .join("");
+      } else {
+        const totalSlots = cls.students.length * 3;
+        const filled = cls.students.reduce(
+          (acc, s) => acc + ["quizScore", "taskScore", "examScore"].filter((k) => typeof s[k] === "number").length,
+          0
+        );
+        const pct = totalSlots > 0 ? Math.round((filled / totalSlots) * 100) : 0;
+
+        document.getElementById("heroBadge").textContent = `MODE GURU • ${cls.name} (${cls.subject})`;
+        document.getElementById("heroTitle").textContent = `Workspace Guru — ${cls.name}`;
+        document.getElementById("heroDesc").textContent = "Periksa tugas siswa, tulis artikel materi, beri quiz, dan input nilai + unduh CSV.";
+        document.getElementById("heroStatLabel").textContent = "Kelengkapan Nilai Kelas";
+        document.getElementById("heroStatPct").textContent = `${pct}%`;
+        document.getElementById("heroBar").style.width = `${pct}%`;
+        document.getElementById("heroStatSub").textContent = `${cls.students.length} siswa • ${cls.assignments.length} tugas`;
+
+        const tabs = [
+          { id: "cek-tugas", icon: "fact_check", label: "Cek Tugas" },
+          { id: "artikel", icon: "post_add", label: "Buat Artikel & Tugas" },
+          { id: "quiz-guru", icon: "help", label: "Beri Quiz" },
+          { id: "kelas-siswa", icon: "group_add", label: "Kelas & Siswa" },
+          { id: "nilai", icon: "table_chart", label: "Nilai & CSV" }
+        ];
+        deskTabs.innerHTML = tabs
+          .map((t) => `<button type="button" class="tab-btn ${db.guruTab === t.id ? "active" : ""}" onclick="switchSubTab('${t.id}')"><span class="ms">${t.icon}</span><span>${t.label}</span></button>`)
+          .join("");
+
+        mobNav.className = "bottom-nav guru-nav";
+        mobNav.innerHTML = tabs
+          .map((t) => `<button type="button" class="bottom-btn ${db.guruTab === t.id ? "active" : ""}" onclick="switchSubTab('${t.id}')"><span class="ms">${t.icon}</span><span>${t.label.split(" ")[0]}</span></button>`)
+          .join("");
+      }
+    }
+
+    function renderMedia(photoUrl, youtubeUrl, title) {
+      const ytId = extractYT(youtubeUrl);
+      if (!photoUrl && !ytId) return "";
+      return `
+        <div class="media-row">
+          ${photoUrl ? `<img src="${escapeHtml(photoUrl)}" alt="${escapeHtml(title)}" onerror="this.style.display='none'" />` : ""}
+          ${ytId ? `<div class="yt-box"><iframe src="https://www.youtube.com/embed/${escapeHtml(ytId)}" title="${escapeHtml(title)}" allowfullscreen></iframe></div>` : ""}
+        </div>
+      `;
+    }
+
+    function completeStep(id) {
+      db.completedSubIds[id] = true;
+      saveState();
+      renderChrome();
+      renderView(false);
+      showToast("Ditandai selesai! Bagian berikutnya kini terbuka.");
+    }
+
+    function renderSiswaMateri(cls) {
+      const seq = buildSequenceState(cls);
+      return `
+        <div class="card">
+          <div class="card-head">
+            <div>
+              <div class="card-title">Materi Artikel Berurutan</div>
+              <div class="card-sub">Selesaikan bagian aktif terlebih dahulu untuk membuka bab/sub-bab berikutnya</div>
+            </div>
+            <span class="badge b-blue"><span class="ms ms-sm">menu_book</span><span>${seq.doneCount}/${seq.totalItems} Selesai</span></span>
+          </div>
+
+          ${
+            cls.chapters.length === 0
+              ? `<div class="empty-state">Belum ada artikel materi di kelas ini.</div>`
+              : cls.chapters
+                  .map((ch) => {
+                    const chDone = isChapterCompleted(ch, seq);
+                    const hasSubs = ch.subChapters && ch.subChapters.length > 0;
+                    const chUnlocked = hasSubs ? ch.subChapters.some((s) => !!seq.unlockedMap[s.id]) : !!seq.unlockedMap[ch.id];
+
+                    return `
+                      <article class="chapter-card ${!chUnlocked ? "locked" : chDone ? "completed" : ""}">
+                        <div class="card-head" style="margin-bottom:6px;">
+                          <div>
+                            <div style="display:flex; gap:6px; flex-wrap:wrap; align-items:center;">
+                              <span class="badge ${!chUnlocked ? "b-gray" : chDone ? "b-green" : "b-blue"}">
+                                <span class="ms ms-sm">${!chUnlocked ? "lock" : chDone ? "check_circle" : "auto_stories"}</span>
+                                <span>${!chUnlocked ? "Terkunci" : chDone ? "Selesai" : "Sedang Dibaca"}</span>
+                              </span>
+                              ${ch.readTime ? `<span class="badge b-gray"><span class="ms ms-sm">schedule</span><span>${escapeHtml(ch.readTime)}</span></span>` : ""}
+                            </div>
+                            <h3 style="font-size:17px; font-weight:800; color:var(--navy-900); margin-top:7px;">${escapeHtml(ch.title)}</h3>
+                          </div>
+                          ${
+                            !hasSubs && chUnlocked && !chDone
+                              ? `<button type="button" class="btn btn-success btn-sm" onclick="completeStep('${escapeHtml(ch.id)}')"><span class="ms ms-sm">check</span><span>Selesai Baca</span></button>`
+                              : ""
+                          }
+                        </div>
+
+                        ${
+                          !chUnlocked
+                            ? `<p style="font-size:13px; color:var(--text-muted);">Selesaikan bab sebelumnya untuk membuka materi ini.</p>`
+                            : `
+                              <p style="font-size:13px; color:var(--text-muted);">${escapeHtml(ch.description)}</p>
+                              ${ch.highlight ? `<div class="article-callout"><strong>Poin Penting:</strong> ${escapeHtml(ch.highlight)}</div>` : ""}
+                              <div class="article-body">${escapeHtml(ch.articleBody)}</div>
+                              ${renderMedia(ch.photoUrl, ch.youtubeUrl, ch.title)}
+                            `
+                        }
+
+                        ${
+                          hasSubs
+                            ? `
+                          <div class="sub-list">
+                            ${ch.subChapters
+                              .map((sub) => {
+                                const unlocked = !!seq.unlockedMap[sub.id];
+                                const done = !!seq.doneMap[sub.id];
+                                return `
+                                  <div class="sub-item ${!unlocked ? "locked" : ""}">
+                                    <div class="card-head" style="margin-bottom:4px;">
+                                      <div style="display:flex; align-items:center; gap:7px; flex-wrap:wrap;">
+                                        <span class="ms ms-sm" style="color:${!unlocked ? "#64748b" : done ? "#16a34a" : "#2563eb"};">
+                                          ${!unlocked ? "lock" : done ? "check_circle" : "article"}
+                                        </span>
+                                        <strong style="font-size:14px;">${escapeHtml(sub.title)}</strong>
+                                        ${sub.readTime ? `<span class="badge b-gray">${escapeHtml(sub.readTime)}</span>` : ""}
+                                      </div>
+                                      ${
+                                        !unlocked
+                                          ? `<span class="badge b-gray">Terkunci</span>`
+                                          : done
+                                            ? `<span class="badge b-green">Selesai</span>`
+                                            : `<button type="button" class="btn btn-success btn-sm" onclick="completeStep('${escapeHtml(sub.id)}')"><span class="ms ms-sm">check</span><span>Tandai Selesai</span></button>`
+                                      }
+                                    </div>
+                                    ${
+                                      unlocked
+                                        ? `<p style="font-size:12.5px; color:var(--text-muted);">${escapeHtml(sub.description)}</p>
+                                           ${sub.highlight ? `<div class="article-callout"><strong>Poin Utama:</strong> ${escapeHtml(sub.highlight)}</div>` : ""}
+                                           <div class="article-body">${escapeHtml(sub.articleBody)}</div>
+                                           ${renderMedia(sub.photoUrl, sub.youtubeUrl, sub.title)}`
+                                        : `<p style="font-size:12px; color:var(--text-muted);">Selesaikan sub-bab sebelumnya untuk membaca bagian ini.</p>`
+                                    }
+                                  </div>
+                                `;
+                              })
+                              .join("")}
+                          </div>
+                        `
+                            : ""
+                        }
+                      </article>
+                    `;
+                  })
+                  .join("")
+          }
+        </div>
+      `;
+    }
+
+    function handleStudentAssignmentSubmit(e, asgId) {
+      e.preventDefault();
+      const link = document.getElementById(`asg-link-${asgId}`).value.trim();
+      const answerText = document.getElementById(`asg-ans-${asgId}`).value.trim();
+      const checklistDone = document.getElementById(`asg-chk-${asgId}`).checked;
+
+      if (!link && !answerText) {
+        showToast("Isi tautan tugas atau jawaban uraian dulu ya.", "warning");
+        return;
+      }
+      if (!checklistDone) {
+        showToast("Centang checklist pengecekan mandiri sebelum mengirim.", "warning");
+        return;
+      }
+
+      if (!db.submissions[asgId]) db.submissions[asgId] = {};
+      const existing = db.submissions[asgId][ACTIVE_STUDENT_ID] || {};
+      db.submissions[asgId][ACTIVE_STUDENT_ID] = {
+        ...existing,
+        link,
+        answerText,
+        checklistDone,
+        submittedAt: new Date().toLocaleString("id-ID", { dateStyle: "medium", timeStyle: "short" })
+      };
+
+      saveState();
+      renderView(false);
+      showToast("Tugas berhasil dikirim & siap diperiksa guru!");
+    }
+
+    function renderSiswaTugas(cls) {
+      return `
+        <div class="card">
+          <div class="card-head">
+            <div>
+              <div class="card-title">Pengerjaan & Pengumpulan Tugas</div>
+              <div class="card-sub">Periksa instruksi, lengkapi jawaban/tautan, centang checklist, lalu kirim</div>
+            </div>
+          </div>
+
+          ${
+            cls.assignments.length === 0
+              ? `<div class="empty-state">Belum ada tugas di kelas ini.</div>`
+              : cls.assignments
+                  .map((a) => {
+                    const sub = (db.submissions[a.id] && db.submissions[a.id][ACTIVE_STUDENT_ID]) || null;
+                    const isSubmitted = !!(sub && (sub.link || sub.answerText));
+                    return `
+                      <form class="chapter-card" style="border-left-color:${isSubmitted ? "var(--green-600)" : "var(--purple-600)"};" onsubmit="handleStudentAssignmentSubmit(event, '${escapeHtml(a.id)}')">
+                        <div class="card-head" style="margin-bottom:6px;">
+                          <div>
+                            <span class="badge ${isSubmitted ? "b-green" : "b-orange"}">
+                              <span class="ms ms-sm">${isSubmitted ? "task_alt" : "pending_actions"}</span>
+                              <span>${isSubmitted ? "Sudah Dikumpulkan" : "Belum Dikumpulkan"}</span>
+                            </span>
+                            <h3 style="font-size:16px; font-weight:800; color:var(--navy-900); margin-top:6px;">${escapeHtml(a.title)}</h3>
+                          </div>
+                          <span class="badge b-purple"><span class="ms ms-sm">event</span><span>Tenggat: ${escapeHtml(a.deadline)}</span></span>
+                        </div>
+
+                        <p style="font-size:13.5px; color:#334155;">${escapeHtml(a.instruction)}</p>
+
+                        <div class="grid-2" style="margin-top:12px;">
+                          <div class="field">
+                            <label>Tautan Tugas (Google Docs / Drive / GitHub)</label>
+                            <input type="url" id="asg-link-${escapeHtml(a.id)}" placeholder="https://..." value="${escapeHtml(sub ? sub.link || "" : "")}" />
+                          </div>
+                          <div class="field">
+                            <label>Status Penilaian Guru</label>
+                            <div style="padding:8px 11px; border:1px solid var(--border); border-radius:10px; background:#f8fafc; font-size:13px; font-weight:700;">
+                              ${
+                                sub && typeof sub.score === "number"
+                                  ? `Nilai: ${sub.score}/100 ${sub.teacherNote ? `— "${escapeHtml(sub.teacherNote)}"` : ""}`
+                                  : isSubmitted
+                                    ? "Menunggu pemeriksaan guru"
+                                    : "Belum dikirim"
+                              }
+                            </div>
+                          </div>
+                        </div>
+
+                        <div class="field">
+                          <label>Jawaban Uraian / Ringkasan Pengerjaan</label>
+                          <textarea id="asg-ans-${escapeHtml(a.id)}" placeholder="Tuliskan penjelasan atau jawaban tugasmu di sini...">${escapeHtml(sub ? sub.answerText || "" : "")}</textarea>
+                        </div>
+
+                        <label class="option-item" style="margin-bottom:12px;">
+                          <input type="checkbox" id="asg-chk-${escapeHtml(a.id)}" ${sub && sub.checklistDone ? "checked" : ""} />
+                          <span>Saya sudah memeriksa kembali tautan, teks jawaban, dan kesesuaian dengan instruksi tugas.</span>
+                        </label>
+
+                        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+                          <span style="font-size:12px; color:var(--text-muted);">
+                            ${sub && sub.submittedAt ? `Terakhir dikirim: ${escapeHtml(sub.submittedAt)}` : "Belum ada kiriman"}
+                          </span>
+                          <button type="submit" class="btn ${isSubmitted ? "btn-primary" : "btn-purple"}">
+                            <span class="ms ms-sm">send</span>
+                            <span>${isSubmitted ? "Perbarui Kiriman Tugas" : "Kumpulkan Tugas"}</span>
+                          </button>
+                        </div>
+                      </form>
+                    `;
+                  })
+                  .join("")
+          }
+        </div>
+      `;
+    }
+
+    function submitQuiz(e, qzId, correctIndex) {
+      e.preventDefault();
+      const chosen = document.querySelector(`input[name="qz-${qzId}"]:checked`);
+      if (!chosen) {
+        showToast("Pilih jawaban dulu ya.", "warning");
+        return;
+      }
+      const isCorrect = Number(chosen.value) === correctIndex;
+      db.quizAnswers[qzId] = { chosen: Number(chosen.value), isCorrect };
+      saveState();
+      renderView(false);
+      showToast(isCorrect ? "Jawaban tepat!" : "Jawaban tersimpan.");
+    }
+
+    function renderSiswaQuiz(cls) {
+      return `
+        <div class="card">
+          <div class="card-title" style="margin-bottom:12px;">Quiz Interaktif</div>
+          ${
+            cls.quizzes.length === 0
+              ? `<div class="empty-state">Belum ada quiz di kelas ini.</div>`
+              : cls.quizzes
+                  .map((qz) => {
+                    const ans = db.quizAnswers[qz.id];
+                    return `
+                      <form class="chapter-card" onsubmit="submitQuiz(event, '${escapeHtml(qz.id)}', ${qz.correctIndex})">
+                        <h3 style="font-size:16px; font-weight:800; color:var(--navy-900);">${escapeHtml(qz.title)}</h3>
+                        <p style="font-size:13px; color:var(--text-muted); margin-top:4px;">${escapeHtml(qz.description)}</p>
+                        ${qz.textBody ? `<div class="article-body">${escapeHtml(qz.textBody)}</div>` : ""}
+                        ${renderMedia(qz.photoUrl, qz.youtubeUrl, qz.title)}
+                        <p style="font-weight:700; margin-top:12px;">${escapeHtml(qz.question)}</p>
+                        <div class="option-list">
+                          ${qz.options
+                            .map(
+                              (opt, i) => `
+                            <label class="option-item">
+                              <input type="radio" name="qz-${escapeHtml(qz.id)}" value="${i}" ${ans && ans.chosen === i ? "checked" : ""} />
+                              <span>${escapeHtml(opt)}</span>
+                            </label>
+                          `
+                            )
+                            .join("")}
+                        </div>
+                        <div style="margin-top:12px; display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:10px;">
+                          <button type="submit" class="btn btn-purple"><span class="ms ms-sm">send</span><span>Kirim Quiz</span></button>
+                          ${ans ? `<span class="badge ${ans.isCorrect ? "b-green" : "b-orange"}">${ans.isCorrect ? "Benar (100)" : "Belum Tepat (0)"}</span>` : ""}
+                        </div>
+                      </form>
+                    `;
+                  })
+                  .join("")
+          }
+        </div>
+      `;
+    }
+
+    function gradeStudentSubmission(asgId, studentId) {
+      const cls = getClass();
+      const scoreEl = document.getElementById(`chk-score-${asgId}-${studentId}`);
+      const noteEl = document.getElementById(`chk-note-${asgId}-${studentId}`);
+      const rawScore = scoreEl.value.trim();
+      const numScore = rawScore === "" ? null : Math.max(0, Math.min(100, Number(rawScore)));
+      const note = noteEl.value.trim();
+
+      if (!db.submissions[asgId]) db.submissions[asgId] = {};
+      db.submissions[asgId][studentId] = {
+        ...(db.submissions[asgId][studentId] || {}),
+        score: Number.isNaN(numScore) ? null : numScore,
+        teacherNote: note
+      };
+
+      const st = cls.students.find((s) => s.id === studentId);
+      if (st && typeof numScore === "number" && !Number.isNaN(numScore)) {
+        st.taskScore = numScore;
+      }
+
+      saveState();
+      renderChrome();
+      renderView(false);
+      showToast("Pemeriksaan & nilai tugas siswa tersimpan!");
+    }
+
+    function renderGuruCekTugas(cls) {
+      return `
+        <div class="card">
+          <div class="card-head">
+            <div>
+              <div class="card-title">Pemeriksaan Tugas Siswa — ${escapeHtml(cls.name)}</div>
+              <div class="card-sub">Lihat kiriman tiap siswa, buka tautan/jawaban, beri nilai tugas & catatan</div>
+            </div>
+          </div>
+
+          ${
+            cls.assignments.length === 0
+              ? `<div class="empty-state">Belum ada tugas dibuat di kelas ini.</div>`
+              : cls.assignments
+                  .map((a) => {
+                    const subMap = db.submissions[a.id] || {};
+                    const submittedCount = cls.students.filter((st) => {
+                      const s = subMap[st.id];
+                      return s && (s.link || s.answerText);
+                    }).length;
+
+                    return `
+                      <div class="chapter-card" style="border-left-color:var(--navy-800);">
+                        <div class="card-head">
+                          <div>
+                            <h3 style="font-size:16px; font-weight:800; color:var(--navy-900);">${escapeHtml(a.title)}</h3>
+                            <div class="card-sub">Tenggat: ${escapeHtml(a.deadline)} • ${submittedCount}/${cls.students.length} siswa sudah mengumpulkan</div>
+                          </div>
+                          <span class="badge b-blue"><span class="ms ms-sm">fact_check</span><span>${submittedCount} Terkumpul</span></span>
+                        </div>
+
+                        <div class="table-wrap">
+                          <table>
+                            <thead>
+                              <tr>
+                                <th>Siswa</th>
+                                <th>Status</th>
+                                <th>Kiriman (Link & Jawaban)</th>
+                                <th>Nilai (0–100)</th>
+                                <th>Catatan</th>
+                                <th>Aksi</th>
+                              </tr>
+                            </thead>
+                            <tbody>
+                              ${
+                                cls.students.length === 0
+                                  ? `<tr><td colspan="6" style="text-align:center; color:var(--text-muted);">Belum ada siswa di kelas ini.</td></tr>`
+                                  : cls.students
+                                      .map((st) => {
+                                        const sub = subMap[st.id] || {};
+                                        const hasSub = !!(sub.link || sub.answerText);
+                                        const curScore = typeof sub.score === "number" ? sub.score : (st.taskScore ?? "");
+                                        return `
+                                          <tr>
+                                            <td><strong>${escapeHtml(st.name)}</strong><br><span style="font-size:11.5px; color:var(--text-muted);">NIS: ${escapeHtml(st.nis)}</span></td>
+                                            <td>
+                                              <span class="badge ${hasSub ? "b-green" : "b-orange"}">
+                                                ${hasSub ? "Terkumpul" : "Belum"}
+                                              </span>
+                                            </td>
+                                            <td style="max-width:290px;">
+                                              ${sub.link ? `<div><a href="${escapeHtml(sub.link)}" target="_blank" rel="noopener" style="color:var(--blue-600); font-weight:700; font-size:12px;">Buka Tautan Tugas ↗</a></div>` : ""}
+                                              <div style="font-size:12px; color:#334155; margin-top:3px;">${sub.answerText ? escapeHtml(sub.answerText) : "<span style='color:var(--text-muted);'>Belum ada teks jawaban</span>"}</div>
+                                              ${sub.submittedAt ? `<div style="font-size:11px; color:var(--text-muted); margin-top:2px;">Dikirim: ${escapeHtml(sub.submittedAt)}</div>` : ""}
+                                            </td>
+                                            <td>
+                                              <input type="number" min="0" max="100" class="grade-in" id="chk-score-${escapeHtml(a.id)}-${escapeHtml(st.id)}" value="${escapeHtml(curScore)}" placeholder="-" />
+                                            </td>
+                                            <td>
+                                              <input type="text" id="chk-note-${escapeHtml(a.id)}-${escapeHtml(st.id)}" value="${escapeHtml(sub.teacherNote || "")}" placeholder="Catatan guru..." style="min-width:140px;" />
+                                            </td>
+                                            <td>
+                                              <button type="button" class="btn btn-success btn-sm" onclick="gradeStudentSubmission('${escapeHtml(a.id)}','${escapeHtml(st.id)}')">
+                                                <span class="ms ms-sm">check</span><span>Simpan</span>
+                                              </button>
+                                            </td>
+                                          </tr>
+                                        `;
+                                      })
+                                      .join("")
+                              }
+                            </tbody>
+                          </table>
+                        </div>
+                      </div>
+                    `;
+                  })
+                  .join("")
+          }
+        </div>
+      `;
+    }
+
+    function handleCreateArticleChapter(e) {
+      e.preventDefault();
+      const cls = getClass();
+      const title = document.getElementById("artChTitle").value.trim();
+      const readTime = document.getElementById("artChTime").value.trim() || "5 menit baca";
+      const description = document.getElementById("artChDesc").value.trim();
+      const highlight = document.getElementById("artChHi").value.trim();
+      const articleBody = document.getElementById("artChBody").value.trim();
+      const photoUrl = document.getElementById("artChPhoto").value.trim();
+      const youtubeUrl = document.getElementById("artChYt").value.trim();
+      if (!title || !articleBody) return;
+
+      cls.chapters.push({
+        id: "ch-" + Date.now(),
+        title,
+        readTime,
+        description,
+        highlight,
+        articleBody,
+        photoUrl,
+        youtubeUrl,
+        subChapters: []
+      });
+      e.target.reset();
+      saveState();
+      renderChrome();
+      renderView(false);
+      showToast("Artikel bab baru dipublikasikan!");
+    }
+
+    function handleCreateArticleSub(e) {
+      e.preventDefault();
+      const cls = getClass();
+      const parentId = document.getElementById("artSubParent").value;
+      const title = document.getElementById("artSubTitle").value.trim();
+      const readTime = document.getElementById("artSubTime").value.trim() || "4 menit baca";
+      const description = document.getElementById("artSubDesc").value.trim();
+      const highlight = document.getElementById("artSubHi").value.trim();
+      const articleBody = document.getElementById("artSubBody").value.trim();
+      const photoUrl = document.getElementById("artSubPhoto").value.trim();
+      const youtubeUrl = document.getElementById("artSubYt").value.trim();
+      const parent = cls.chapters.find((c) => c.id === parentId);
+      if (!parent || !title || !articleBody) return;
+
+      parent.subChapters.push({
+        id: "sub-" + Date.now(),
+        title,
+        readTime,
+        description,
+        highlight,
+        articleBody,
+        photoUrl,
+        youtubeUrl
+      });
+      e.target.reset();
+      saveState();
+      renderChrome();
+      renderView(false);
+      showToast(`Sub-bab artikel ditambahkan ke ${parent.title}!`);
+    }
+
+    function handleCreateAssignment(e) {
+      e.preventDefault();
+      const cls = getClass();
+      const title = document.getElementById("asgNewTitle").value.trim();
+      const deadline = document.getElementById("asgNewDeadline").value;
+      const instruction = document.getElementById("asgNewInst").value.trim();
+      if (!title || !instruction) return;
+
+      cls.assignments.push({
+        id: "asg-" + Date.now(),
+        title,
+        deadline: deadline || "2026-12-25",
+        instruction
+      });
+      e.target.reset();
+      saveState();
+      renderChrome();
+      renderView(false);
+      showToast("Tugas baru ditambahkan ke kelas!");
+    }
+
+    function renderGuruArtikelTugas(cls) {
+      return `
+        <div class="grid-2">
+          <form class="card" onsubmit="handleCreateArticleChapter(event)">
+            <div class="card-title" style="margin-bottom:10px;">+ Tulis Materi Gaya Artikel (Bab Baru)</div>
+            <div class="grid-2">
+              <div class="field"><label>Judul Bab / Artikel *</label><input type="text" id="artChTitle" placeholder="Contoh: Bab 3: Pengenalan Basis Data" required /></div>
+              <div class="field"><label>Estimasi Baca</label><input type="text" id="artChTime" placeholder="Contoh: 6 menit baca" /></div>
+            </div>
+            <div class="field"><label>Ringkasan / Deskripsi</label><input type="text" id="artChDesc" placeholder="Gambaran singkat isi artikel" /></div>
+            <div class="field"><label>Poin Penting / Highlight Kotak</label><input type="text" id="artChHi" placeholder="Inti materi yang wajib diingat siswa" /></div>
+            <div class="field"><label>Isi Artikel Lengkap *</label><textarea id="artChBody" style="min-height:110px;" placeholder="Tulis paragraf penjelasan materi ala artikel..." required></textarea></div>
+            <div class="grid-2">
+              <div class="field"><label>URL Foto Ilustrasi</label><input type="url" id="artChPhoto" placeholder="https://..." /></div>
+              <div class="field"><label>URL Video YouTube</label><input type="url" id="artChYt" placeholder="https://youtube.com/watch?v=..." /></div>
+            </div>
+            <button type="submit" class="btn btn-primary"><span class="ms ms-sm">publish</span><span>Terbitkan Artikel Bab</span></button>
+          </form>
+
+          <form class="card" onsubmit="handleCreateArticleSub(event)">
+            <div class="card-title" style="margin-bottom:10px;">+ Tambah Sub-bab Artikel Berurutan</div>
+            <div class="field">
+              <label>Pilih Bab Induk</label>
+              <select id="artSubParent">
+                ${cls.chapters.map((c) => `<option value="${escapeHtml(c.id)}">${escapeHtml(c.title)}</option>`).join("")}
+              </select>
+            </div>
+            <div class="grid-2">
+              <div class="field"><label>Judul Sub-bab *</label><input type="text" id="artSubTitle" placeholder="Contoh: Sub-bab 3.1: Tabel & Kolom" required /></div>
+              <div class="field"><label>Estimasi Baca</label><input type="text" id="artSubTime" placeholder="4 menit baca" /></div>
+            </div>
+            <div class="field"><label>Deskripsi Singkat</label><input type="text" id="artSubDesc" placeholder="Ringkasan sub-bab" /></div>
+            <div class="field"><label>Poin Penting</label><input type="text" id="artSubHi" placeholder="Highlight utama sub-bab" /></div>
+            <div class="field"><label>Isi Artikel Sub-bab *</label><textarea id="artSubBody" style="min-height:95px;" placeholder="Tulis penjelasan sub-bab..." required></textarea></div>
+            <div class="grid-2">
+              <div class="field"><label>URL Foto</label><input type="url" id="artSubPhoto" placeholder="https://..." /></div>
+              <div class="field"><label>URL Video YouTube</label><input type="url" id="artSubYt" placeholder="https://youtube.com/watch?v=..." /></div>
+            </div>
+            <button type="submit" class="btn btn-purple" ${cls.chapters.length === 0 ? "disabled" : ""}>
+              <span class="ms ms-sm">playlist_add</span><span>Tambah Sub-bab</span>
+            </button>
+          </form>
+        </div>
+
+        <form class="card" onsubmit="handleCreateAssignment(event)">
+          <div class="card-title" style="margin-bottom:10px;">+ Buat Tugas Baru untuk ${escapeHtml(cls.name)}</div>
+          <div class="grid-2">
+            <div class="field"><label>Judul Tugas *</label><input type="text" id="asgNewTitle" placeholder="Contoh: Tugas 2: Studi Kasus Relasi" required /></div>
+            <div class="field"><label>Tenggat Waktu</label><input type="date" id="asgNewDeadline" /></div>
+          </div>
+          <div class="field"><label>Instruksi Tugas & Kriteria *</label><textarea id="asgNewInst" placeholder="Jelaskan langkah mengerjakan tugas dan format pengumpulan..." required></textarea></div>
+          <button type="submit" class="btn btn-teal"><span class="ms ms-sm">add_task</span><span>Publikasikan Tugas</span></button>
+        </form>
+      `;
+    }
+
+    function handleAddQuizGuru(e) {
+      e.preventDefault();
+      const cls = getClass();
+      const title = document.getElementById("gQzTitle").value.trim();
+      const description = document.getElementById("gQzDesc").value.trim();
+      const textBody = document.getElementById("gQzText").value.trim();
+      const photoUrl = document.getElementById("gQzPhoto").value.trim();
+      const youtubeUrl = document.getElementById("gQzYt").value.trim();
+      const question = document.getElementById("gQzQuestion").value.trim();
+      const opts = [
+        document.getElementById("gQzOpt0").value.trim(),
+        document.getElementById("gQzOpt1").value.trim(),
+        document.getElementById("gQzOpt2").value.trim()
+      ].filter(Boolean);
+      const rawCorrect = Number(document.getElementById("gQzCorrect").value);
+      const correctIndex = Math.min(rawCorrect, Math.max(0, opts.length - 1));
+      if (!title || !question || opts.length < 2) return;
+
+      cls.quizzes.push({ id: "qz-" + Date.now(), title, description, textBody, photoUrl, youtubeUrl, question, options: opts, correctIndex });
+      e.target.reset();
+      saveState();
+      renderChrome();
+      renderView(false);
+      showToast("Quiz baru ditambahkan!");
+    }
+
+    function renderGuruQuiz(cls) {
+      return `
+        <form class="card" onsubmit="handleAddQuizGuru(event)">
+          <div class="card-title" style="margin-bottom:10px;">+ Beri Quiz ke ${escapeHtml(cls.name)}</div>
+          <div class="grid-2">
+            <div class="field"><label>Judul Quiz *</label><input type="text" id="gQzTitle" required /></div>
+            <div class="field"><label>Deskripsi</label><input type="text" id="gQzDesc" /></div>
+          </div>
+          <div class="field"><label>Teks / Studi Kasus Soal</label><textarea id="gQzText"></textarea></div>
+          <div class="grid-2">
+            <div class="field"><label>URL Foto Soal</label><input type="url" id="gQzPhoto" /></div>
+            <div class="field"><label>URL Video YouTube Soal</label><input type="url" id="gQzYt" /></div>
+          </div>
+          <div class="field"><label>Pertanyaan *</label><input type="text" id="gQzQuestion" required /></div>
+          <div class="grid-3">
+            <div class="field"><label>Opsi A *</label><input type="text" id="gQzOpt0" required /></div>
+            <div class="field"><label>Opsi B *</label><input type="text" id="gQzOpt1" required /></div>
+            <div class="field"><label>Opsi C</label><input type="text" id="gQzOpt2" /></div>
+          </div>
+          <div class="field" style="max-width:240px;">
+            <label>Jawaban Benar</label>
+            <select id="gQzCorrect"><option value="0">Opsi A</option><option value="1">Opsi B</option><option value="2">Opsi C</option></select>
+          </div>
+          <button type="submit" class="btn btn-purple"><span class="ms ms-sm">add_task</span><span>Simpan Quiz</span></button>
+        </form>
+      `;
+    }
+
+    function handleAddClassGuru(e) {
+      e.preventDefault();
+      const name = document.getElementById("gClassName").value.trim();
+      const subject = document.getElementById("gClassSub").value.trim();
+      if (!name || !subject) return;
+      const created = { id: "cls-" + Date.now(), name, subject, students: [], chapters: [], assignments: [], quizzes: [] };
+      db.classes.push(created);
+      db.activeClassId = created.id;
+      e.target.reset();
+      saveState();
+      renderChrome();
+      renderView(false);
+      showToast(`Kelas ${name} dibuat!`);
+    }
+
+    function handleAddStudentGuru(e) {
+      e.preventDefault();
+      const cls = getClass();
+      const name = document.getElementById("gStudentName").value.trim();
+      const nis = document.getElementById("gStudentNis").value.trim() || String(260000 + cls.students.length + 1);
+      if (!name) return;
+      cls.students.push({ id: "st-" + Date.now(), nis, name, quizScore: null, taskScore: null, examScore: null });
+      e.target.reset();
+      saveState();
+      renderChrome();
+      renderView(false);
+      showToast(`Siswa ${name} ditambahkan!`);
+    }
+
+    function renderGuruKelasSiswa(cls) {
+      return `
+        <div class="grid-2">
+          <form class="card" onsubmit="handleAddClassGuru(event)">
+            <div class="card-title" style="margin-bottom:10px;">+ Tambah Kelas</div>
+            <div class="field"><label>Nama Kelas</label><input type="text" id="gClassName" placeholder="Contoh: XI RPL B" required /></div>
+            <div class="field"><label>Mata Pelajaran</label><input type="text" id="gClassSub" placeholder="Contoh: Pemrograman Web" required /></div>
+            <button type="submit" class="btn btn-primary"><span class="ms ms-sm">add</span><span>Buat Kelas</span></button>
+          </form>
+
+          <form class="card" onsubmit="handleAddStudentGuru(event)">
+            <div class="card-title" style="margin-bottom:10px;">+ Tambah Siswa ke ${escapeHtml(cls.name)}</div>
+            <div class="field"><label>Nama Siswa</label><input type="text" id="gStudentName" placeholder="Contoh: Gilang Ramadhan" required /></div>
+            <div class="field"><label>NIS</label><input type="text" id="gStudentNis" placeholder="Contoh: 261050" /></div>
+            <button type="submit" class="btn btn-navy"><span class="ms ms-sm">person_add</span><span>Tambah Siswa</span></button>
+          </form>
+        </div>
+      `;
+    }
+
+    function onGuruGradeInput(stId, field, val, el) {
+      db.dirtyGrades[`${stId}:${field}`] = val;
+      el.classList.add("dirty");
+    }
+
+    function saveGuruGrades() {
+      const cls = getClass();
+      Object.entries(db.dirtyGrades).forEach(([key, val]) => {
+        const [stId, field] = key.split(":");
+        const st = cls.students.find((s) => s.id === stId);
+        if (st) {
+          const n = Number(val);
+          st[field] = val === "" || Number.isNaN(n) ? null : Math.max(0, Math.min(100, n));
+        }
+      });
+      db.dirtyGrades = {};
+      saveState();
+      renderChrome();
+      renderView(false);
+      showToast("Nilai tersimpan!");
+    }
+
+    function downloadGradesCSV() {
+      const cls = getClass();
+      const rows = [["NIS", "Nama Siswa", "Quiz", "Tugas", "Ujian"]];
+      cls.students.forEach((s) => rows.push([s.nis, s.name, s.quizScore ?? "", s.taskScore ?? "", s.examScore ?? ""]));
+      const csv = rows.map((r) => r.map((c) => `"${String(c).replace(/"/g, '""')}"`).join(",")).join("\n");
+      const blob = new Blob(["\uFEFF" + csv], { type: "text/csv;charset=utf-8;" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `nilai-${cls.name.toLowerCase().replace(/\s+/g, "-")}.csv`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast("CSV nilai diunduh!");
+    }
+
+    function renderGuruNilai(cls) {
+      return `
+        <div class="card">
+          <div class="card-head">
+            <div>
+              <div class="card-title">Input Nilai & Unduh CSV — ${escapeHtml(cls.name)}</div>
+              <div class="card-sub">Edit nilai Quiz, Tugas, dan Ujian lalu unduh file CSV</div>
+            </div>
+            <div style="display:flex; gap:8px; flex-wrap:wrap;">
+              <button type="button" class="btn btn-teal" onclick="downloadGradesCSV()"><span class="ms ms-sm">download</span><span>Unduh CSV</span></button>
+              <button type="button" class="btn btn-success" onclick="saveGuruGrades()"><span class="ms ms-sm">save</span><span>Simpan Nilai</span></button>
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr><th>NIS</th><th>Nama Siswa</th><th>Quiz</th><th>Tugas</th><th>Ujian</th></tr>
+              </thead>
+              <tbody>
+                ${
+                  cls.students.length === 0
+                    ? `<tr><td colspan="5" style="text-align:center; color:var(--text-muted);">Belum ada siswa di kelas ini.</td></tr>`
+                    : cls.students
+                        .map((s) => {
+                          const q = Object.prototype.hasOwnProperty.call(db.dirtyGrades, `${s.id}:quizScore`) ? db.dirtyGrades[`${s.id}:quizScore`] : (s.quizScore ?? "");
+                          const t = Object.prototype.hasOwnProperty.call(db.dirtyGrades, `${s.id}:taskScore`) ? db.dirtyGrades[`${s.id}:taskScore`] : (s.taskScore ?? "");
+                          const e = Object.prototype.hasOwnProperty.call(db.dirtyGrades, `${s.id}:examScore`) ? db.dirtyGrades[`${s.id}:examScore`] : (s.examScore ?? "");
+                          return `
+                            <tr>
+                              <td>${escapeHtml(s.nis)}</td>
+                              <td><strong>${escapeHtml(s.name)}</strong></td>
+                              <td><input type="number" min="0" max="100" class="grade-in" value="${escapeHtml(q)}" oninput="onGuruGradeInput('${escapeHtml(s.id)}','quizScore',this.value,this)" /></td>
+                              <td><input type="number" min="0" max="100" class="grade-in" value="${escapeHtml(t)}" oninput="onGuruGradeInput('${escapeHtml(s.id)}','taskScore',this.value,this)" /></td>
+                              <td><input type="number" min="0" max="100" class="grade-in" value="${escapeHtml(e)}" oninput="onGuruGradeInput('${escapeHtml(s.id)}','examScore',this.value,this)" /></td>
+                            </tr>
+                          `;
+                        })
+                        .join("")
+                }
+              </tbody>
+            </table>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderView(animate = true) {
+      const cls = getClass();
+      const target = document.getElementById("mainView");
+      let html = "";
+
+      if (db.role === "siswa") {
+        if (db.siswaTab === "tugas") html = renderSiswaTugas(cls);
+        else if (db.siswaTab === "quiz") html = renderSiswaQuiz(cls);
+        else html = renderSiswaMateri(cls);
+      } else {
+        if (db.guruTab === "artikel") html = renderGuruArtikelTugas(cls);
+        else if (db.guruTab === "quiz-guru") html = renderGuruQuiz(cls);
+        else if (db.guruTab === "kelas-siswa") html = renderGuruKelasSiswa(cls);
+        else if (db.guruTab === "nilai") html = renderGuruNilai(cls);
+        else html = renderGuruCekTugas(cls);
+      }
+
+      target.innerHTML = `<div class="${animate ? "fade-slide" : ""}">${html}</div>`;
+    }
+
+    renderChrome();
+    renderView(true);
+  </script>
 </body>
 </html>

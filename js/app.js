@@ -14,6 +14,7 @@
     students: { title: "Daftar Siswa", crumb: "Siswa", icon: "users" },
     materials: { title: "Materi", crumb: "Materi", icon: "book" },
     tasks: { title: "Tugas & Pengumpulan", crumb: "Tugas", icon: "activity" },
+    quiz: { title: "Quiz", crumb: "Quiz", icon: "calculator" },
   };
 
   function buildFreshState() {
@@ -47,6 +48,9 @@
       ui: {
         showAddClassModal: false,
       },
+      // Quiz state
+      currentQuizAttempt: null,
+      quizAnswers: {},
     };
   }
 
@@ -58,8 +62,6 @@
       this.state = this.loadState();
       this.bindShell();
       this.populateFilters();
-      Icons.hydrate(document);
-      this.updateNavCounts();
 
       const initial = (location.hash || "").replace("#", "");
       this.navigate(PAGE_META[initial] ? initial : "dashboard", { replaceHash: true });
@@ -79,6 +81,9 @@
           materials: { ...fresh.materials, ...(saved.materials || {}) },
           tasks: { ...fresh.tasks, ...(saved.tasks || {}) },
           ui: { ...fresh.ui, ...(saved.ui || {}) },
+          // Quiz state
+          currentQuizAttempt: saved.currentQuizAttempt || null,
+          quizAnswers: { ...saved.quizAnswers || {} },
         };
       } catch (err) {
         console.warn("SIFORA: gagal memuat state tersimpan", err);
@@ -97,6 +102,9 @@
             materials: this.state.materials,
             tasks: this.state.tasks,
             ui: this.state.ui,
+            // Quiz state
+            currentQuizAttempt: this.state.currentQuizAttempt,
+            quizAnswers: this.state.quizAnswers,
           })
         );
       } catch (err) {
@@ -268,6 +276,29 @@
           }
         }
       });
+
+      // Handle quiz answer submission
+      document.addEventListener("submit", (e) => {
+        const quizForm = e.target.closest(".quiz-form");
+        if (quizForm) {
+          e.preventDefault();
+          this.handleQuizSubmit(quizForm);
+        }
+      });
+
+      // Handle quiz answer selection
+      document.addEventListener("change", (e) => {
+        const radio = e.target.closest('input[type="radio"]');
+        if (radio) {
+          const questionId = radio.dataset.questionId;
+          this.state.quizAnswers[questionId] = radio.value;
+          this.save();
+        }
+      });
+
+      // Mobile bottom navigation toggle
+      this.toggleBottomNav();
+      window.addEventListener("resize", () => this.toggleBottomNav());
     },
 
     afterGlobalFilter(message) {
@@ -278,139 +309,79 @@
 
     toggleSidebar() {
       const sidebar = $("#sidebar");
-      const overlay = $("#sidebarOverlay");
       if (!sidebar) return;
-      const open = sidebar.classList.toggle("is-open");
-      if (overlay) overlay.hidden = !open;
-      $("#menuBtn")?.setAttribute("aria-expanded", String(open));
-      document.body.classList.toggle("has-overlay", open);
-    },
-
-    closeSidebar() {
-      const sidebar = $("#sidebar");
-      if (!sidebar || !sidebar.classList.contains("is-open")) return;
-      sidebar.classList.remove("is-open");
-      const overlay = $("#sidebarOverlay");
-      if (overlay) overlay.hidden = true;
-      $("#menuBtn")?.setAttribute("aria-expanded", "false");
-      document.body.classList.remove("has-overlay");
-    },
-
-    populateFilters() {
-      const classSelect = $("#quickClassFilter");
-      if (!classSelect) return;
-      classSelect.innerHTML =
-        `<option value="all">Semua Kelas</option>` +
-        window.SF_DATA.classes.map((c) => `<option value="${c.id}">${esc(c.name)} — ${c.mapel} (${c.pelajar} pel)</option>`).join("");
-
-      const quickGradeClass = $("#quickGradeClass");
-      if (quickGradeClass) {
-        quickGradeClass.innerHTML =
-          `<option value="all">Semua Kelas</option>` +
-          window.SF_DATA.classes.map((c) => `<option value="${c.id}">${esc(c.name)}</option>`).join("");
-      }
-
-      const quickGradeSubject = $("#quickGradeSubject");
-      if (quickGradeSubject) {
-        quickGradeSubject.innerHTML =
-          `<option value="all">Semua Mapel</option>` +
-          window.SF_DATA.subjects.map((s) => `<option value="${s.id}">${esc(s.name)}</option>`).join("");
+      const isOpen = sidebar.hasAttribute("open");
+      if (isOpen) {
+        sidebar.setAttribute("closed", "");
+      } else {
+        sidebar.setAttribute("open", "");
       }
     },
 
-    updateNavCounts() {
-      const navUser = $("#navUserCount");
-      if (navUser) navUser.textContent = window.SF_DATA.classes.reduce((sum, c) => sum + c.pelajar, 0);
-    },
-
-    openNotifications() {
-      const items = window.SF_DATA.notifications
-        .map((n) => `
-        <div class="followup-item">
-          <span class="followup-icon tone-${n.tone}-soft">${I(n.icon, 16)}</span>
-          <div class="followup-copy">
-            <strong>${esc(n.title)}</strong>
-            <p>${esc(n.text)}</p>
-            <div class="followup-meta">${I("clock", 11)} ${esc(n.time)}</div>
-          </div>
-        </div>`).join("");
-      UI.modal.open({
-        title: "Notifikasi",
-        subtitle: "Ringkasan hal yang perlu perhatian hari ini",
-        icon: "bell",
-        tone: "blue",
-        size: "sm",
-        body: `<div class="followup-list">${items}</div>
-          <div class="help-banner section-gap">${I("info", 17)}<span>Notifikasi bersifat sementara pada demo. Integrasikan dengan tabel notifications saat produksi.</span></div>`,
-        footer: `<button class="btn btn-ghost" data-close>Tutup</button>`,
-      });
-    },
-
-    openAccountInfo() {
-      UI.modal.open({
-        title: "Profil Guru",
-        subtitle: "Akun dengan akses ke kelas dan mata pelajaran",
-        icon: "shield",
-        tone: "navy",
-        size: "sm",
-        body: `
-          <div class="detail-spotlight">
-            ${I("avatar", "lg")}
-            <div class="spot-copy">
-              <strong>Ahmad Rizaldi</strong>
-              <span>Guru Informatika · admin@sifora.sch.id</span>
-              <div class="detail-chips"><span class="badge badge-navy">SUPER ADMIN</span><span class="badge badge-green soft">Aktif</span></div>
-            </div>
-          </div>
-          <div class="form-grid">
-            <div class="form-field"><label>NIP</label><div class="chip">19850520 201001 1 003</div></div>
-            <div class="form-field"><label>Mata Pelajaran</label><div class="chip">Informatika</div></div>
-            <div class="form-field"><label>Kelas</label><div class="chip">X RPL 1, X RPL 2, XI RPL 1</div></div>
-          </div>
-          <div class="form-note section-gap">${I("shield", 16)}<span>Perangkat dan lokasi tercatat untuk keamanan akun.</span></div>`,
-        footer: `<button class="btn btn-ghost" data-close>Tutup</button>`,
-      });
-    },
-
-    /* ---------------- Derived selectors ---------------- */
-    getClass(id) {
-      return window.SF_DATA.classes.find((c) => c.id === id);
-    },
-    getStudents(classId) {
-      return window.SF_DATA.studentsByClass[classId] || [];
-    },
-    getSubject(id) {
-      return window.SF_DATA.subjects.find((s) => s.id === id);
-    },
-    getTeacher(id) {
-      return this.state.users?.find((u) => u.id === id);
-    },
-    className(id) {
-      return this.getClass(id)?.name || "—";
-    },
-    subjectName(id) {
-      return this.getSubject(id)?.name || "—";
-    },
-    classStudents(classId) {
-      return this.getStudents(classId) || [];
-    },
-
-    /* ---------------- Logging ---------------- */
-    addLog({ action, summary, target = "" }) {
-      // Simpan ke localStorage logs
-      const logsKey = "sifora-guru-logs";
-      let logs = [];
-      try {
-        const raw = localStorage.getItem(logsKey);
-        if (raw) logs = JSON.parse(raw);
-      } catch (_) {}
-      logs.unshift({ id: U.uid("log"), at: new Date().toISOString(), action, summary, target });
-      try { localStorage.setItem(logsKey, JSON.stringify(logs)); } catch (_) {}
-    },
-
-    refreshMeta() {
-      this.updateNavCounts();
+    // --- Quiz handling ---
+    startQuiz(quizId) {
+      // Navigate to quiz page
+      this.navigate("quiz");
+      
+      // Start quiz attempt via Convex
+      // This would call the Convex function, but for now we'll set up local state
+      const attempt = {
+        id: Date.now(),
+        quizId,
+        startedAt: Date.now(),
+        completedAt: null,
+        score: null,
+        totalQuestions: 10,
+        status: "IN_PROGRESS",
+        answers: {},
+      };
+      
+      this.state.currentQuizAttempt = attempt;
       this.save();
+      this.renderPage();
+    },
+
+    handleQuizSubmit(form) {
+      // Get all selected answers
+      const formData = new FormData(form);
+      const answers = {};
+      
+      formData.forEach((value, key) => {
+        if (key.startsWith("q_")) {
+          answers[key] = value;
+        }
+      });
+      
+      this.state.quizAnswers = answers;
+      this.save();
+      
+      // In a real implementation, this would call Convex submitQuiz
+      // For now, just navigate to results
+      UI.toast("Jawaban disimpan. Menghitung skor...", { title: "Quiz", type: "info" });
+      
+      // Simulate score calculation
+      setTimeout(() => {
+        const score = Math.round(Object.values(answers).filter(a => a).length / Object.keys(answers).length * 100);
+        UI.toast(`Skor: ${score}%`, { title: "Quiz Selesai", type: "success" });
+        this.navigate("dashboard");
+      }, 1500);
+    },
+
+    toggleBottomNav() {
+      const bottomNav = $("#bottom-nav");
+      if (!bottomNav) return;
+      
+      if (window.innerWidth <= 768) {
+        // Show bottom navigation on mobile
+        bottomNav.style.display = "flex";
+        bottomNav.style.justifyContent = "space-around";
+        bottomNav.style.background = "var(--surface)";
+        bottomNav.style.borderTop = "1px solid var(--border)";
+        bottomNav.style.padding = "8px 0";
+      } else {
+        // Hide on desktop
+        bottomNav.style.display = "none";
+      }
     },
   };
 

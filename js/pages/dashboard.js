@@ -120,6 +120,7 @@
           <button class="btn btn-ghost" data-action="open-students">Lihat Daftar Siswa <span data-icon="users"></span></button>
           <button class="btn btn-ghost" data-action="open-materials">Kelola Materi <span data-icon="image"></span></button>
           <button class="btn btn-ghost" data-action="open-tasks">Lihat Tugas <span data-icon="activity"></span></button>
+          <button class="btn btn-ghost" data-action="open-quiz">Mulai Quiz <span data-icon="calculator"></span></button>
         </div>
       </div>`;
   }
@@ -149,12 +150,47 @@
           </div>
           <button class="btn btn-primary" data-action="open-quick-grades">Input Nilai</button>
           <button class="btn btn-ghost" data-action="open-add-class">Tambah Kelas</button>
+          <button class="btn btn-ghost" data-action="open-quiz">Quiz</button>
         </div>
       </section>
 
       ${kpiCards()}
 
-      ${classSummary()}`;
+      ${classSummary()}
+      ${this.renderBottomNav()}
+      `;
+  }
+
+  function renderBottomNav() {
+    const isMobile = window.innerWidth <= 768;
+    return `
+      <div id="bottom-nav" style="display: ${isMobile ? 'flex' : 'none'};">
+        <div style="flex: 1;">
+          <a href="#dashboard" class="bottom-nav-link ${App().state.page === 'dashboard' ? 'active' : ''}" data-page="dashboard">
+            <span data-icon="grid"></span>
+            <span>Dashboard</span>
+          </a>
+        </div>
+        <div style="flex: 1;">
+          <a href="#quick-grades" class="bottom-nav-link ${App().state.page === 'quick-grades' ? 'active' : ''}" data-page="quick-grades">
+            <span data-icon="calculator"></span>
+            <span>Nilai</span>
+          </a>
+        </div>
+        <div style="flex: 1;">
+          <a href="#students" class="bottom-nav-link ${App().state.page === 'students' ? 'active' : ''}" data-page="students">
+            <span data-icon="users"></span>
+            <span>Siswa</span>
+          </a>
+        </div>
+        <div style="flex: 1;">
+          <a href="#quiz" class="bottom-nav-link ${App().state.page === 'quiz' ? 'active' : ''}" data-page="quiz">
+            <span data-icon="calculator"></span>
+            <span>Quiz</span>
+          </a>
+        </div>
+      </div>
+    `;
   }
 
   function mount(root) {
@@ -172,6 +208,8 @@
         App.navigate("materials");
       } else if (action === "open-tasks") {
         App.navigate("tasks");
+      } else if (action === "open-quiz") {
+        App.startQuiz();
       }
     });
   }
