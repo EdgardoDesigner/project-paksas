@@ -20,6 +20,18 @@ const submissionType = v.union(
 );
 
 export default defineSchema({
+  /** Sesi login. Token disimpan sebagai HttpOnly cookie, bukan localStorage. */
+  sessions: defineTable({
+    token: v.string(),
+    userId: v.id("users"),
+    createdAt: v.number(),
+    expiresAt: v.number(),
+    userAgent: v.optional(v.string()),
+  })
+    .index("by_token", ["token"])
+    .index("by_userId", ["userId"])
+    .index("by_expiresAt", ["expiresAt"]),
+
   users: defineTable({
     role,
     identifier: v.string(),
@@ -68,6 +80,8 @@ export default defineSchema({
     updatedAt: v.number(),
   })
     .index("by_classId", ["classId"])
+    .index("by_classId_and_isPublished", ["classId", "isPublished"])
+    .index("by_classId_and_orderIndex", ["classId", "orderIndex"])
     .index("by_authorId", ["authorId"]),
 
   materialProgressNotes: defineTable({
@@ -93,6 +107,7 @@ export default defineSchema({
     updatedAt: v.number(),
   })
     .index("by_classId", ["classId"])
+    .index("by_classId_and_status", ["classId", "status"])
     .index("by_createdById", ["createdById"]),
 
   submissions: defineTable({
@@ -103,9 +118,54 @@ export default defineSchema({
     note: v.optional(v.string()),
     submittedAt: v.number(),
     updatedAt: v.number(),
+    /** Soft delete: record tetap ada untuk audit sampai di-purge admin. */
+    // Optional for compatibility with existing submissions created before
+    // soft-delete metadata was introduced. New writes always set false.
+    isDeleted: v.optional(v.boolean()),
+    deletedAt: v.optional(v.number()),
+    deletedBy: v.optional(v.id("users")),
+    deleteReason: v.optional(v.string()),
+    score: v.optional(v.number()),
+    gradedById: v.optional(v.id("users")),
+    gradedAt: v.optional(v.number()),
   })
     .index("by_assignmentId_and_studentId", ["assignmentId", "studentId"])
-    .index("by_studentId", ["studentId"]),
+    .index("by_studentId", ["studentId"])
+    .index("by_submittedAt", ["submittedAt"])
+    .index("by_isDeleted_and_submittedAt", ["isDeleted", "submittedAt"])
+    .index("by_assignmentId_and_isDeleted", ["assignmentId", "isDeleted"])
+    .index("by_studentId_and_isDeleted", ["studentId", "isDeleted"]),
+
+  /**
+   * Metadata file. Binary TIDAK disimpan di tabel ini; hanya storageId.
+   * File fisik ada di Convex Storage.
+   */
+  files: defineTable({
+    storageId: v.id("_storage"),
+    fileName: v.string(),
+    mimeType: v.string(),
+    /** Ukuran asli yang dilaporkan client (untuk statistik kompresi). */
+    size: v.number(),
+    /** Ukuran byte yang benar-benar tersimpan (sumber: metadata storage). */
+    compressedSize: v.number(),
+    ownerId: v.id("users"),
+    assignmentId: v.optional(v.id("assignments")),
+    submissionId: v.optional(v.id("submissions")),
+    classId: v.optional(v.id("classes")),
+    createdAt: v.number(),
+    isDeleted: v.boolean(),
+    deletedAt: v.optional(v.number()),
+    deletedBy: v.optional(v.id("users")),
+    deleteReason: v.optional(v.string()),
+  })
+    .index("by_storageId", ["storageId"])
+    .index("by_ownerId", ["ownerId"])
+    .index("by_ownerId_and_isDeleted", ["ownerId", "isDeleted"])
+    .index("by_assignmentId", ["assignmentId"])
+    .index("by_assignmentId_and_isDeleted", ["assignmentId", "isDeleted"])
+    .index("by_submissionId", ["submissionId"])
+    .index("by_submissionId_and_isDeleted", ["submissionId", "isDeleted"])
+    .index("by_isDeleted_and_createdAt", ["isDeleted", "createdAt"]),
 
   grades: defineTable({
     classId: v.id("classes"),
@@ -132,7 +192,10 @@ export default defineSchema({
     reason: v.optional(v.string()),
     metadata: v.optional(v.any()),
     createdAt: v.number(),
-  }).index("by_actorId", ["actorId"]),
+  })
+    .index("by_actorId", ["actorId"])
+    .index("by_createdAt", ["createdAt"])
+    .index("by_targetType_and_targetId", ["targetType", "targetId"]),
 
   lmsSnapshots: defineTable({
     key: v.string(),

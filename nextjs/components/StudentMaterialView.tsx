@@ -14,6 +14,7 @@ interface StudentMaterialViewProps {
   onSelect: (id: string) => void;
   onComplete: (id: string) => void;
   onGoToAssignment: (assignmentId: string) => void;
+  articleOnly?: boolean;
 }
 
 type MaterialSelection =
@@ -116,6 +117,7 @@ export default function StudentMaterialView({
   onSelect,
   onComplete,
   onGoToAssignment,
+  articleOnly = false,
 }: StudentMaterialViewProps) {
   const allIds = path.flatMap((chapter) => [
     chapter.chapter.id,
@@ -155,7 +157,7 @@ export default function StudentMaterialView({
       : null;
 
   return (
-    <div className="material-layout">
+    <div className={`material-layout${articleOnly ? " article-only" : ""}`}>
       <aside className="card material-outline">
         <div className="card-head" style={{ marginBottom: 10 }}>
           <div>
