@@ -20,6 +20,8 @@ export default function AdminWorkspace() {
   const [accountEmail, setAccountEmail] = useState("");
   const [accountBusy, setAccountBusy] = useState(false);
   const [newCredential, setNewCredential] = useState<{ identifier: string; password: string } | null>(null);
+  const [collapsed, setCollapsed] = useState(false);
+  const [activeNav, setActiveNav] = useState("Ringkasan");
 
   async function loadUsers() {
     const response = await fetch("/api/admin/users");
@@ -136,12 +138,29 @@ export default function AdminWorkspace() {
   }
 
   return (
-    <div className="sifora-app">
+    <div className="sifora-app admin-ui">
       <Topbar
         theme={theme}
         onToggleTheme={toggleTheme}
         roleLabel="Panel Admin"
       />
+
+      <div className={`admin-layout ${collapsed ? "is-collapsed" : ""}`}>
+        <aside className="admin-sidebar" aria-label="Menu admin">
+          <nav className="admin-nav">
+            <span className="admin-nav-title">MENU ADMIN</span>
+            {["Ringkasan", "Akun pengguna", "Kelas", "Siswa"].map((item) => (
+              <button key={item} type="button" className={`admin-nav-item ${activeNav === item ? "is-active" : ""}`} aria-current={activeNav === item ? "page" : undefined} title={item} onClick={() => setActiveNav(item)}>
+                <span className="ms ms-sm">{item === "Ringkasan" ? "bar_chart" : item === "Akun pengguna" ? "person" : item === "Kelas" ? "view_list" : "menu_book"}</span>
+                <span>{item}</span>
+              </button>
+            ))}
+            <button type="button" className="admin-nav-collapse" aria-expanded={!collapsed} aria-label={collapsed ? "Buka menu" : "Ciutkan menu"} onClick={() => setCollapsed((value) => !value)}>
+              <span className="ms ms-sm">{collapsed ? "chevron_right" : "chevron_left"}</span><span>{collapsed ? "Buka menu" : "Ciutkan"}</span>
+            </button>
+          </nav>
+        </aside>
+        <main className="admin-main">
 
       <section className="hero">
         <div className="container hero-grid">
@@ -362,6 +381,8 @@ export default function AdminWorkspace() {
             </table>
           </div>
         </div>
+      </div>
+        </main>
       </div>
 
       <div className={`toast ${toast.show ? "show" : ""}`}>
