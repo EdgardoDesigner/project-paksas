@@ -2,6 +2,7 @@ import { FormEvent, useState } from "react";
 import Head from "next/head";
 import { useRouter } from "next/router";
 import { saveSession, type RoleMode, useTheme } from "../lib/lmsTypes";
+import { getRequestUser, homeForRole } from "../lib/serverAuth";
 
 export default function LoginPage() {
   const router = useRouter();
@@ -29,8 +30,7 @@ export default function LoginPage() {
         email: result.user.email,
         role: result.user.role as RoleMode,
       });
-      const next = typeof router.query.next === "string" ? router.query.next : "/siswa";
-      await router.replace(next);
+      await router.replace(homeForRole(result.user.role));
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : "Login gagal");
     } finally {
@@ -54,9 +54,15 @@ export default function LoginPage() {
             {error && <div className="rounded-lg bg-red-50 px-3 py-2.5 text-sm text-red-700" role="alert">{error}</div>}
             <button className="mt-2 w-full rounded-lg bg-blue-600 px-4 py-3 font-extrabold text-white transition hover:bg-blue-700 disabled:cursor-wait disabled:opacity-60" type="submit" disabled={loading}>{loading ? "Memeriksa..." : "Masuk"}</button>
           </form>
-          <div className="mt-6 rounded-xl border border-blue-100 bg-blue-50 px-3 py-2.5 text-center text-xs text-blue-800 dark:border-blue-900 dark:bg-blue-950/40 dark:text-blue-200">Akun demo siswa: <code className="font-bold">24250001</code> / <code className="font-bold">demo</code></div>
         </section>
       </main>
     </>
   );
+}
+
+export async function getServerSideProps(context: { req: import("http").IncomingMessage }) {
+  const user = await getRequestUser(context.req);
+  return user
+    ? { redirect: { destination: homeForRole(user.role), permanent: false } }
+    : { props: {} };
 }

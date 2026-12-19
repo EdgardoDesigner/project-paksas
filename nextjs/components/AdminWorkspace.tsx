@@ -1,6 +1,8 @@
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import Topbar from "./Topbar";
-import { ClassRoom, Student, getDefaultState, useLmsStore, useTheme } from "../lib/lmsTypes";
+import { ClassRoom, Student, useLmsStore, useTheme } from "../lib/lmsTypes";
+
+type AdminUser = { id: string; role: "SUPER_ADMIN" | "GURU" | "SISWA"; identifier: string; email: string; fullName: string; isActive: boolean };
 
 export default function AdminWorkspace() {
   const { theme, toggleTheme } = useTheme();
@@ -11,6 +13,22 @@ export default function AdminWorkspace() {
   const [clsTeacher, setClsTeacher] = useState("");
   const [stName, setStName] = useState("");
   const [stNis, setStNis] = useState("");
+  const [users, setUsers] = useState<AdminUser[]>([]);
+  const [accountRole, setAccountRole] = useState<AdminUser["role"]>("GURU");
+  const [accountName, setAccountName] = useState("");
+  const [accountIdentifier, setAccountIdentifier] = useState("");
+  const [accountEmail, setAccountEmail] = useState("");
+  const [accountBusy, setAccountBusy] = useState(false);
+  const [newCredential, setNewCredential] = useState<{ identifier: string; password: string } | null>(null);
+
+  async function loadUsers() {
+    const response = await fetch("/api/admin/users");
+    const payload = await response.json();
+    if (!response.ok) throw new Error(payload.error || "Daftar akun gagal dimuat.");
+    setUsers(payload);
+  }
+
+  useEffect(() => { loadUsers().catch((error) => showToast(error.message, "warning")); }, []);
 
   const stats = useMemo(() => {
     const totalStudents = db.classes.reduce((acc, c) => acc + c.students.length, 0);
@@ -94,9 +112,27 @@ export default function AdminWorkspace() {
     showToast("Siswa dihapus dari kelas.");
   }
 
-  function handleResetDemo() {
-    setDb(getDefaultState());
-    showToast("Data demo berhasil di-reset ke awal!");
+  async function handleCreateAccount(e: React.FormEvent) {
+    e.preventDefault();
+    setAccountBusy(true);
+    setNewCredential(null);
+    try {
+      const response = await fetch("/api/admin/users", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ role: accountRole, fullName: accountName, identifier: accountIdentifier, email: accountEmail || undefined }),
+      });
+      const payload = await response.json();
+      if (!response.ok) throw new Error(payload.error || "Akun gagal dibuat.");
+      setNewCredential({ identifier: payload.user.identifier, password: payload.user.temporaryPassword });
+      setAccountName(""); setAccountIdentifier(""); setAccountEmail("");
+      await loadUsers();
+      showToast("Akun berhasil dibuat. Simpan sandi sementara sekarang.");
+    } catch (error) {
+      showToast(error instanceof Error ? error.message : "Akun gagal dibuat.", "warning");
+    } finally {
+      setAccountBusy(false);
+    }
   }
 
   return (
@@ -104,7 +140,7 @@ export default function AdminWorkspace() {
       <Topbar
         theme={theme}
         onToggleTheme={toggleTheme}
-        roleLabel="Mode Super Admin"
+        roleLabel="Panel Admin"
       />
 
       <section className="hero">
@@ -125,13 +161,26 @@ export default function AdminWorkspace() {
                   {stats.totalClasses} Kelas • {stats.totalStudents} Siswa
                 </div>
               </div>
-              <button type="button" className="btn btn-ghost btn-sm" onClick={handleResetDemo}>
-                <span className="ms ms-sm">restart_alt</span>
-                <span>Reset Demo</span>
-              </button>
+              <span className="pill">Database terhubung</span>
             </div>
           </div>
         </div>
+
+        <section className="grid-2" aria-label="Kelola akun pengguna">
+          <form className="card" onSubmit={handleCreateAccount}>
+            <div className="card-title" style={{ marginBottom: 10 }}>Buat akun pengguna</div>
+            <div className="field"><label htmlFor="account-role">Peran *</label><select id="account-role" value={accountRole} onChange={(e) => setAccountRole(e.target.value as AdminUser["role"])}><option value="GURU">Guru</option><option value="SISWA">Siswa</option><option value="SUPER_ADMIN">Admin</option></select></div>
+            <div className="field"><label htmlFor="account-name">Nama lengkap *</label><input id="account-name" value={accountName} onChange={(e) => setAccountName(e.target.value)} minLength={2} maxLength={120} required /></div>
+            <div className="field"><label htmlFor="account-identifier">NIS / ID login *</label><input id="account-identifier" value={accountIdentifier} onChange={(e) => setAccountIdentifier(e.target.value)} minLength={3} maxLength={80} required /></div>
+            <div className="field"><label htmlFor="account-email">Email (opsional)</label><input id="account-email" type="email" value={accountEmail} onChange={(e) => setAccountEmail(e.target.value)} maxLength={254} placeholder="Otomatis dibuat jika kosong" /></div>
+            <button type="submit" className="btn btn-primary" style={{ width: "100%" }} disabled={accountBusy}>{accountBusy ? "Membuat akun…" : "Buat akun & sandi sementara"}</button>
+            {newCredential && <div className="card-sub" role="status" style={{ marginTop: 12, overflowWrap: "anywhere" }}><strong>Simpan sekarang—sandi hanya ditampilkan sekali.</strong><br />ID: {newCredential.identifier}<br />Sandi sementara: <code>{newCredential.password}</code><br /><button type="button" className="btn btn-sm" onClick={() => navigator.clipboard.writeText(`${newCredential.identifier}\n${newCredential.password}`)}>Salin kredensial</button></div>}
+          </form>
+          <section className="card">
+            <div className="card-title" style={{ marginBottom: 10 }}>Akun terbaru</div>
+            <div className="table-wrap"><table><thead><tr><th>Nama</th><th>Peran</th><th>NIS / ID</th></tr></thead><tbody>{users.slice(0, 8).map((user) => <tr key={user.id}><td>{user.fullName}</td><td>{user.role === "SUPER_ADMIN" ? "Admin" : user.role === "GURU" ? "Guru" : "Siswa"}</td><td>{user.identifier}</td></tr>)}{users.length === 0 && <tr><td colSpan={3}>Belum ada akun.</td></tr>}</tbody></table></div>
+          </section>
+        </section>
       </section>
 
       <div className="container">

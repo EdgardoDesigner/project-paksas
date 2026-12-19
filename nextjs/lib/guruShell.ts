@@ -3,23 +3,23 @@
 
 export const guruShellHtml = String.raw`<style>
    :root {
-     --navy-950: #0b1d3a;
-     --navy-900: #112a52;
+     --navy-950: #0F2A5C;
+     --navy-900: #0F2A5C;
      --navy-800: #173768;
      --navy-700: #1e447d;
-     --blue-600: #2563eb;
+     --blue-600: #2456E0;
      --blue-500: #3b82f6;
-     --blue-50: #eff6ff;
-     --blue-100: #dbeafe;
+     --blue-50: #E4ECFD;
+     --blue-100: #D4E0FA;
      --purple-600: #7c3aed;
      --purple-50: #f5f3ff;
-     --green-600: #16a34a;
-     --green-50: #f0fdf4;
-     --orange-600: #ea580c;
-     --orange-50: #fff7ed;
+     --green-600: #146C3A;
+     --green-50: #E3F5EA;
+     --orange-600: #9A3412;
+     --orange-50: #FDEBD9;
      --red-600: #dc2626;
      --red-50: #fef2f2;
-     --bg-page: #f4f7fb;
+     --bg-page: #F6F8FB;
      --surface: #ffffff;
      --text-main: #0f172a;
      --text-muted: #64748b;
@@ -281,8 +281,27 @@ export const guruShellHtml = String.raw`<style>
    .toast.show { opacity: 1; transform: translateY(0); }
    .empty-state { text-align: center; padding: 32px 16px; color: var(--text-muted); font-size: 14px; display: grid; justify-items: center; gap: 8px; }
 
+   /* Kartu kelas mengikuti mockup guru; kontennya tetap diisi dari API guru. */
+   .teacher-classes-panel { padding: 22px; }
+   .teacher-class-group + .teacher-class-group { margin-top: 24px; }
+   .teacher-class-group h2 { margin: 0 0 12px; color: var(--navy-900); font-size: 16px; font-weight: 800; }
+   .teacher-course-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+   .teacher-course-card {
+     width: 100%; min-width: 0; min-height: 188px; padding: 18px; border: 1px solid var(--border);
+     border-top: 6px solid var(--course-color, var(--blue-600)); border-radius: 14px; background: var(--surface);
+     color: var(--text-main); text-align: left; font: inherit; cursor: pointer;
+     display: flex; flex-direction: column; align-items: flex-start; gap: 8px;
+     transition: transform .2s var(--ease-out), box-shadow .2s var(--ease-out), border-color .2s;
+   }
+   .teacher-course-card:hover { transform: translateY(-3px); border-color: #cbd5e1; box-shadow: var(--shadow-hover); }
+   .teacher-course-subject { color: var(--navy-900); font-size: 18px; line-height: 1.3; font-weight: 800; }
+   .teacher-course-meta, .teacher-course-teacher { color: var(--text-muted); font-size: 13px; }
+   .teacher-course-foot { width: 100%; margin-top: auto; padding-top: 12px; border-top: 1px solid var(--border); color: var(--text-muted); font-size: 12px; display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+   .teacher-course-badge { padding: 4px 9px; border-radius: 999px; background: var(--orange-50); color: var(--orange-600); font-weight: 700; white-space: nowrap; }
+   .teacher-course-card:focus-visible { outline: 3px solid #BFD3FF; outline-offset: 2px; }
+
    /* Bottom nav khusus mobile (disembunyikan di desktop) */
-   .guru-bottom-nav { display: none; }
+   .guru-bottom-nav { display: none !important; }
 
    @media (max-width: 960px) {
      .workspace { grid-template-columns: 1fr; }
@@ -290,32 +309,14 @@ export const guruShellHtml = String.raw`<style>
      .nav-menu { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); }
      .kpi-grid { grid-template-columns: repeat(2, 1fr); }
      .quick-grid, .form-grid-2 { grid-template-columns: 1fr; }
+     .teacher-course-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
    }
 
-   /* ===== Mobile: sidebar diganti bottom navigation ===== */
+   /* Navigasi guru tetap memakai sidebar pada semua ukuran layar. */
    @media (max-width: 820px) {
-     body { padding-bottom: 82px; }
-     .sidebar { display: none; }
-     .workspace { grid-template-columns: 1fr; margin: 14px auto 90px; padding: 0 12px; gap: 0; }
-
-     .guru-bottom-nav {
-       display: grid; grid-template-columns: repeat(5, 1fr);
-       position: fixed; bottom: 0; left: 0; right: 0; z-index: 70;
-       background: rgba(255, 255, 255, 0.96);
-       backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
-       border-top: 1px solid var(--border);
-       padding: 6px 4px calc(6px + env(safe-area-inset-bottom));
-       box-shadow: 0 -8px 24px rgba(15, 23, 42, 0.08);
-     }
-     .gnav-btn {
-       border: none; background: transparent; color: var(--text-muted);
-       font-family: inherit; font-size: 10.5px; font-weight: 700;
-       padding: 5px 2px; border-radius: 10px; cursor: pointer;
-       display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
-       transition: color 0.2s var(--ease-out), background 0.2s var(--ease-out);
-     }
-     .gnav-btn.active { color: var(--blue-600); background: var(--blue-50); }
-     .gnav-btn.active .ms { font-variation-settings: "FILL" 1, "wght" 600, "GRAD" 0, "opsz" 24; }
+     body { padding-bottom: 0; }
+     .sidebar { display: flex; }
+     .workspace { grid-template-columns: 1fr; margin: 0; padding: 0; gap: 0; }
 
      .topbar-inner { padding: 10px 12px; gap: 8px; }
      .brand-badge { width: 34px; height: 34px; border-radius: 10px; }
@@ -344,7 +345,14 @@ export const guruShellHtml = String.raw`<style>
    }
 
    @media (max-width: 540px) {
-     .kpi-grid { grid-template-columns: 1fr; }
+     .kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; }
+     .kpi-card { padding: 12px; }
+     .kpi-value { font-size: 23px; }
+     .kpi-label { font-size: 10px; }
+     .kpi-hint { font-size: 11px; }
+     .teacher-course-grid { grid-template-columns: 1fr; }
+     .teacher-classes-panel { padding: 14px; }
+     .teacher-course-card { min-height: 150px; }
    }
    /* Layar sangat kecil: tombol topbar jadi ikon saja agar tidak berdesakan */
    @media (max-width: 460px) {
@@ -354,10 +362,156 @@ export const guruShellHtml = String.raw`<style>
    @media (prefers-reduced-motion: reduce) {
      *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
    }
+
+   /* Tata letak workspace mengikuti mockup guru yang baru. */
+   body { background: var(--bg-page); }
+   .topbar { background: #fff; border-bottom-color: var(--border); }
+   .topbar-inner { max-width: none; min-height: 62px; padding: 8px 18px; }
+   .brand-badge { width: 36px; height: 36px; border-radius: 10px; box-shadow: none; }
+   .brand-title { letter-spacing: .08em; }
+   .brand-sub, .role-pill { display: none; }
+   .topbar-controls { gap: 8px; }
+   #classSelector { display: none; }
+   .topbar-controls .input-group { margin-left: 14px; }
+   .topbar-controls .input-group input { width: 190px !important; }
+   .topbar-controls > .btn-primary { display: none; }
+   .hero-strip { display: none; }
+   .workspace { max-width: none; margin: 0; padding: 0; min-height: calc(100vh - 62px); grid-template-columns: 264px minmax(0, 1fr); gap: 0; }
+   .workspace { transition: grid-template-columns .28s cubic-bezier(.22,1,.36,1); }
+   .workspace.sidebar-is-collapsed { grid-template-columns: 0 minmax(0, 1fr); }
+   .workspace.sidebar-is-collapsed .sidebar { width: 0; padding-left: 0; padding-right: 0; overflow: hidden; opacity: 0; transform: translateX(-16px); }
+   .sidebar { position: sticky; top: 62px; height: calc(100vh - 62px); border: 0; border-right: 1px solid var(--border); border-radius: 0; box-shadow: none; padding: 14px 12px; display: flex; flex-direction: column; opacity: 1; transform: translateX(0); transition: width .28s, padding .28s, opacity .2s, transform .28s; }
+   .nav-menu { display: grid; gap: 4px; }
+   .nav-item { min-height: 42px; padding: 8px 12px; border-radius: 9px; font-size: 12px; color: #334155; }
+   .nav-item:hover { transform: none; }
+   .nav-item.active { background: var(--blue-50); border-color: transparent; color: #1d3fa8; }
+   .nav-item .count-pill { background: var(--orange-600); color: #fff; }
+   .sidebar-section-title { padding: 20px 12px 6px; color: #64748b; font-size: 9px; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; }
+   .teacher-class-list { display: grid; gap: 2px; }
+   .teacher-sidebar-class { width: 100%; min-height: 40px; padding: 7px 10px; display: flex; align-items: center; gap: 10px; border: 0; border-radius: 9px; background: transparent; color: #334155; text-align: left; font-family: inherit; font-size: 11px; line-height: 1.35; font-weight: 600; cursor: pointer; }
+   .teacher-sidebar-class:hover, .teacher-sidebar-class.active { background: #f1f5f9; }
+   .teacher-sidebar-dot { flex: 0 0 15px; width: 15px; height: 15px; border-radius: 50%; }
+   .teacher-add-class { margin-top: 3px; justify-content: flex-start; color: #1d3fa8; font-size: 11px; }
+   .sidebar-tip { margin-top: auto; border: 0; padding: 10px; background: transparent; }
+   #tabContent { min-width: 0; padding: 0 28px 38px; }
+   .kpi-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+   .class-tabs { min-height: 54px; display: flex; align-items: stretch; gap: 4px; margin: 0 -28px 24px; padding: 0 24px; overflow-x: auto; background: #fff; border-bottom: 1px solid var(--border); }
+   .class-tab { flex: 0 0 auto; padding: 0 14px; border: 0; border-bottom: 3px solid transparent; background: transparent; color: #334155; font-family: inherit; font-size: 12px; font-weight: 700; cursor: pointer; }
+   .class-tab.active { border-bottom-color: var(--blue-600); color: #1d3fa8; }
+   .teacher-page-heading { margin: 0 0 18px; display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
+   .teacher-page-heading h1 { color: #0f172a; font-size: 20px; line-height: 1.3; font-weight: 800; }
+   .teacher-page-heading p { color: var(--text-muted); font-size: 12px; }
+   .teacher-course-card { border-top-width: 4px; border-radius: 12px; box-shadow: none; }
+   .teacher-course-card:hover { box-shadow: var(--shadow-hover); }
+   .teacher-course-foot { font-size: 11px; }
+   .assignment-list { display: grid; gap: 10px; }
+   .assignment-row { display: flex; align-items: center; gap: 12px; min-width: 0; padding: 12px; border: 1px solid var(--border); border-radius: 11px; background: #fff; }
+   .assignment-icon { flex: 0 0 36px; width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; background: var(--blue-50); color: var(--blue-600); }
+   .assignment-copy { flex: 1; min-width: 0; }
+   .assignment-copy strong { display: block; overflow: hidden; color: #0f172a; font-size: 12px; text-overflow: ellipsis; white-space: nowrap; }
+   .assignment-copy span { display: block; color: var(--text-muted); font-size: 10px; }
+   .assignment-stats { display: flex; gap: 16px; text-align: center; }
+   .assignment-stats span { display: block; color: var(--text-muted); font-size: 9px; }
+   .assignment-stats strong { display: block; font-size: 12px; }
+   .assignment-stats .graded { color: var(--green-600); }
+   .grading-layout { display: grid; grid-template-columns: minmax(190px, 230px) minmax(0, 1fr) minmax(245px, 285px); gap: 12px; align-items: start; }
+   .review-panel { min-width: 0; padding: 16px; }
+   .review-panel h2 { margin: 0; color: var(--navy-900); font-size: 14px; font-weight: 800; }
+   .review-roster-list { margin-top: 12px; display: grid; gap: 6px; max-height: 62vh; overflow: auto; }
+   .review-student { width: 100%; padding: 10px; display: flex; align-items: center; gap: 9px; border: 1px solid transparent; border-radius: 10px; background: #fff; color: var(--text-main); text-align: left; font: inherit; cursor: pointer; }
+   .review-student:hover, .review-student.selected { border-color: var(--blue-100); background: var(--blue-50); }
+   .review-avatar { flex: 0 0 34px; width: 34px; height: 34px; display: grid; place-items: center; border-radius: 50%; background: #e2e8f0; color: #334155; font-size: 10px; font-weight: 800; }
+   .review-student-copy { flex: 1; min-width: 0; }
+   .review-student-copy strong, .review-student-copy small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+   .review-student-copy strong { font-size: 11px; }
+   .review-student-copy small { color: var(--text-muted); font-size: 10px; }
+   .review-state { flex: 0 0 auto; padding: 3px 6px; border-radius: 999px; background: #eef1f5; color: #475569; font-size: 9px; font-weight: 800; }
+   .review-state.submitted { background: var(--blue-50); color: #1d3fa8; }
+   .review-state.graded { background: var(--green-50); color: var(--green-600); }
+   .review-state.missing { background: #f1f5f9; color: #64748b; }
+   .review-content { min-height: 300px; }
+   .review-content h2 { color: var(--navy-900); font-size: 18px; line-height: 1.35; }
+   .review-muted { margin-top: 6px; color: var(--text-muted); font-size: 12px; }
+   .review-answer { margin-top: 18px; padding: 14px; border-radius: 11px; background: #f8fafc; color: #334155; font-size: 13px; line-height: 1.65; white-space: pre-wrap; overflow-wrap: anywhere; }
+   .review-link, .review-file { margin-top: 12px; display: flex; align-items: center; gap: 9px; padding: 11px; border: 1px solid var(--border); border-radius: 10px; color: #1d3fa8; font-size: 12px; font-weight: 700; text-decoration: none; overflow-wrap: anywhere; }
+   .review-file img { width: 42px; height: 42px; border-radius: 7px; object-fit: cover; }
+   .review-filter { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 10px; }
+   .review-filter button { padding: 5px 8px; border: 1px solid var(--border); border-radius: 999px; background: #fff; color: #475569; font-family: inherit; font-size: 10px; font-weight: 700; cursor: pointer; }
+   .review-filter button.active { border-color: var(--blue-100); background: var(--blue-50); color: #1d3fa8; }
+   .grade-form { display: grid; gap: 12px; margin-top: 14px; }
+   .grade-form .field { margin-bottom: 0; }
+   .grade-form input { width: 100%; }
+   .grade-form textarea { min-height: 100px; }
+   .grade-result { margin-top: 14px; padding: 12px; border-radius: 10px; background: var(--green-50); color: var(--green-600); font-size: 13px; font-weight: 800; }
+   .review-empty { min-height: 240px; display: grid; place-items: center; text-align: center; color: var(--text-muted); font-size: 13px; }
+   .review-back { margin-bottom: 12px; }
+   .assignment-create { padding: 0; overflow: hidden; }
+   .assignment-create summary { min-height: 48px; padding: 0 16px; display: flex; align-items: center; gap: 8px; color: #1d3fa8; font-size: 12px; font-weight: 800; cursor: pointer; list-style: none; }
+   .assignment-create summary::-webkit-details-marker { display: none; }
+   .assignment-create[open] summary { border-bottom: 1px solid var(--border); }
+   .assignment-create form { padding: 16px; }
+   .teacher-editor { border-radius: 14px; }
+   .teacher-editor-form { display: grid; gap: 0; }
+   .teacher-editor-section { padding: 16px; border-bottom: 1px solid var(--border); }
+   .teacher-editor-section h2 { margin: 0 0 12px; color: var(--navy-900); font-size: 13px; font-weight: 800; }
+   .teacher-editor-section .field:last-child { margin-bottom: 0; }
+   .teacher-editor-readonly { min-height: 42px; padding: 11px 12px; border: 1px solid var(--border); border-radius: 9px; background: #f8fafc; color: var(--text-main); font-size: 12px; font-weight: 700; }
+   .teacher-editor-actions { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; padding: 14px 16px; }
+   .teacher-class-section { margin: 0 0 22px; }
+   .teacher-class-section h2 { margin: 0 0 10px; color: #1d3fa8; font-size: 12px; font-weight: 800; }
+   .teacher-menu-toggle { width: 40px; height: 40px; border: 0; border-radius: 50%; background: transparent; color: #334155; display: grid; place-items: center; cursor: pointer; transition: background .2s; }
+   .teacher-menu-toggle:hover { background: #f1f5f9; }
+   .hamburger-icon { width: 20px; height: 16px; position: relative; display: block; }
+   .hamburger-icon i { position: absolute; left: 0; width: 20px; height: 2px; border-radius: 2px; background: currentColor; transition: top .22s, transform .22s, opacity .16s; }
+   .hamburger-icon i:nth-child(1) { top: 1px; }
+   .hamburger-icon i:nth-child(2) { top: 7px; }
+   .hamburger-icon i:nth-child(3) { top: 13px; }
+   .teacher-menu-toggle.is-collapsed .hamburger-icon i:nth-child(1) { top: 7px; transform: rotate(45deg); }
+   .teacher-menu-toggle.is-collapsed .hamburger-icon i:nth-child(2) { opacity: 0; transform: translateX(-5px); }
+   .teacher-menu-toggle.is-collapsed .hamburger-icon i:nth-child(3) { top: 7px; transform: rotate(-45deg); }
+   .teacher-breadcrumb { flex: 1; min-width: 0; margin-left: 12px; overflow: hidden; color: #475569; font-size: 11px; text-overflow: ellipsis; white-space: nowrap; }
+   .teacher-profile { min-height: 40px; padding: 3px 10px 3px 4px; display: inline-flex; align-items: center; gap: 8px; border: 1px solid var(--border); border-radius: 999px; background: #f8fafc; color: #0f172a; font-family: inherit; font-size: 11px; cursor: pointer; }
+   .teacher-profile span { width: 30px; height: 30px; display: grid; place-items: center; border-radius: 50%; background: #0f766e; color: white; font-size: 11px; font-weight: 800; }
+   .teacher-logout { min-height: 38px; padding: 0 10px; display: inline-flex; align-items: center; gap: 6px; border: 1px solid var(--border); border-radius: 9px; background: #fff; color: #475569; font-family: inherit; font-size: 11px; font-weight: 700; cursor: pointer; }
+   @media (max-width: 780px) {
+     .topbar-inner { min-height: 58px; padding: 7px 12px; }
+     .teacher-menu-toggle { display: grid; }
+     .teacher-profile { width: 38px; padding: 3px; justify-content: center; }
+     .teacher-profile b { display: none; }
+     .teacher-logout { width: 36px; padding: 0; justify-content: center; }
+     .teacher-logout span:last-child { display: none; }
+     .teacher-breadcrumb { margin-left: 4px; font-size: 10px; }
+     .topbar-controls .input-group { display: none; }
+     .topbar-controls > .btn-ghost { display: none; }
+     .workspace { min-height: calc(100vh - 58px); display: block; }
+     .sidebar { display: flex; position: fixed; z-index: 40; left: 0; top: 58px; width: min(280px, 84vw); height: calc(100vh - 58px); min-height: 0; box-shadow: 12px 0 32px rgba(15,23,42,.10); }
+     .workspace.sidebar-is-collapsed .sidebar { width: min(280px, 84vw); padding: 14px 12px; opacity: 0; visibility: hidden; transform: translateX(-105%); }
+     #tabContent { padding: 0 16px 24px; }
+     .class-tabs { margin: 0 -16px 18px; padding: 0 12px; min-height: 50px; }
+     .class-tab { padding: 0 12px; font-size: 11px; }
+     .kpi-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+     .kpi-card { padding: 10px; }
+     .kpi-value { font-size: 21px; }
+     .kpi-label { font-size: 9px; letter-spacing: .1px; }
+     .kpi-icon { width: 28px; height: 28px; }
+     .kpi-icon .ms { font-size: 17px; }
+     .guru-bottom-nav { display: none !important; }
+     .assignment-row { align-items: flex-start; flex-wrap: wrap; }
+     .assignment-copy { min-width: calc(100% - 48px); }
+     .assignment-stats { width: 100%; justify-content: flex-end; padding-left: 48px; }
+     .grading-layout { grid-template-columns: minmax(0, 1fr); }
+     .review-roster-list { max-height: 260px; }
+     .review-content { min-height: 180px; }
+   }
+   @media (min-width: 781px) and (max-width: 1100px) {
+     .grading-layout { grid-template-columns: minmax(170px, .8fr) minmax(0, 1.2fr); }
+     .grade-panel { grid-column: 1 / -1; }
+   }
 </style>
 
 <header class="topbar">
   <div class="topbar-inner">
+    <button class="teacher-menu-toggle" type="button" aria-label="Tutup menu guru" aria-expanded="true" onclick="toggleTeacherSidebar()"><span class="hamburger-icon" aria-hidden="true"><i></i><i></i><i></i></span></button>
     <a href="/" class="brand" onclick="switchTab('overview'); return false;">
       <div class="brand-badge"><span class="ms ms-fill">menu_book</span></div>
       <div>
@@ -365,6 +519,7 @@ export const guruShellHtml = String.raw`<style>
         <div class="brand-sub">Sistem Informatika Forum Belajar</div>
       </div>
     </a>
+    <span id="teacherBreadcrumb" class="teacher-breadcrumb">Guru · Kelas saya</span>
 
     <div class="topbar-controls">
       <select id="classSelector" aria-label="Pilih Kelas Aktif" onchange="changeActiveClass(this.value)"></select>
@@ -376,10 +531,8 @@ export const guruShellHtml = String.raw`<style>
         <span class="ms ms-sm">add</span>
         <span>Tambah Kelas</span>
       </button>
-      <a href="/siswa" class="btn btn-ghost btn-sm">
-        <span class="ms ms-sm">switch_account</span>
-        <span>Mode Siswa</span>
-      </a>
+      <button class="teacher-profile" type="button" aria-label="Profil guru"><span>G</span><b>Guru SINBAR</b></button>
+      <button class="teacher-logout" type="button" onclick="teacherLogout()" aria-label="Keluar"><span class="ms ms-sm">logout</span><span>Keluar</span></button>
     </div>
   </div>
 </header>
@@ -411,24 +564,23 @@ export const guruShellHtml = String.raw`<style>
   <aside class="sidebar">
     <div class="nav-menu">
       <button class="nav-item active" data-tab="overview" onclick="switchTab('overview')">
-        <span class="nav-item-left"><span class="ms">dashboard</span><span>Ringkasan</span></span>
-      </button>
-      <button class="nav-item" data-tab="grades" onclick="switchTab('grades')">
-        <span class="nav-item-left"><span class="ms">edit_note</span><span>Input Nilai</span></span>
-        <span class="count-pill" id="pillStudents">0</span>
-      </button>
-      <button class="nav-item" data-tab="students" onclick="switchTab('students')">
-        <span class="nav-item-left"><span class="ms">group</span><span>Daftar Siswa</span></span>
-      </button>
-      <button class="nav-item" data-tab="materials" onclick="switchTab('materials')">
-        <span class="nav-item-left"><span class="ms">perm_media</span><span>Materi (Foto &amp; YT)</span></span>
-        <span class="count-pill" id="pillMaterials">0</span>
+        <span class="nav-item-left"><span class="ms">home</span><span>Kelas saya</span></span>
       </button>
       <button class="nav-item" data-tab="assignments" onclick="switchTab('assignments')">
-        <span class="nav-item-left"><span class="ms">assignment</span><span>Tugas &amp; Kumpul</span></span>
+        <span class="nav-item-left"><span class="ms">fact_check</span><span>Pengumpulan masuk</span></span>
         <span class="count-pill" id="pillAssignments">0</span>
       </button>
+      <button class="nav-item" data-tab="students" onclick="switchTab('students')">
+        <span class="nav-item-left"><span class="ms">group</span><span>Siswa</span></span>
+      </button>
+      <button class="nav-item" data-tab="grades" onclick="switchTab('grades')">
+        <span class="nav-item-left"><span class="ms">bar_chart</span><span>Laporan nilai</span></span>
+      </button>
     </div>
+
+    <div class="sidebar-section-title">Kelas saya</div>
+    <div class="teacher-class-list" id="teacherClassList"></div>
+    <button class="nav-item teacher-add-class" type="button" onclick="openModal('classModal')"><span class="nav-item-left"><span class="ms ms-sm">add</span><span>Tambah kelas atau mapel</span></span></button>
 
     <div class="sidebar-tip">
       <span class="ms ms-sm">lightbulb</span>
@@ -440,29 +592,6 @@ export const guruShellHtml = String.raw`<style>
 
   <main id="tabContent"></main>
 </div>
-
-<nav class="guru-bottom-nav" aria-label="Navigasi Guru">
-  <button class="gnav-btn active" data-tab="overview" onclick="switchTab('overview')">
-    <span class="ms">dashboard</span>
-    <span>Ringkasan</span>
-  </button>
-  <button class="gnav-btn" data-tab="grades" onclick="switchTab('grades')">
-    <span class="ms">edit_note</span>
-    <span>Nilai</span>
-  </button>
-  <button class="gnav-btn" data-tab="students" onclick="switchTab('students')">
-    <span class="ms">group</span>
-    <span>Siswa</span>
-  </button>
-  <button class="gnav-btn" data-tab="materials" onclick="switchTab('materials')">
-    <span class="ms">perm_media</span>
-    <span>Materi</span>
-  </button>
-  <button class="gnav-btn" data-tab="assignments" onclick="switchTab('assignments')">
-    <span class="ms">assignment</span>
-    <span>Tugas</span>
-  </button>
-</nav>
 
 <div class="modal-backdrop" id="classModal" onclick="if(event.target===this)closeModal('classModal')">
   <div class="modal-card">

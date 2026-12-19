@@ -7,7 +7,9 @@ import {
   assertRole,
   isAdmin,
   requireActor,
+  requireAssignmentAccess,
   requireClassManageAccess,
+  writeAuditLog,
   type Actor,
 } from "./lib/auth";
 
@@ -98,7 +100,7 @@ export const list = query({
     });
 
     const filtered = args.assignmentId
-      ? result.page
+      ? result.page.filter((submission) => includeDeleted || submission.isDeleted !== true)
       : result.page.filter(
           (submission) =>
             (!args.assignmentId || submission.assignmentId === args.assignmentId) &&
@@ -137,6 +139,70 @@ export const list = query({
   },
 });
 
+/** Daftar semua siswa dan status pengumpulan untuk satu tugas milik guru. */
+export const reviewAssignment = query({
+  args: {
+    token: v.optional(v.string()),
+    assignmentId: v.id("assignments"),
+  },
+  handler: async (ctx, args) => {
+    const actor = await requireActor(ctx, args.token);
+    assertRole(actor, ["GURU", "SUPER_ADMIN"]);
+    const { assignment, cls } = await requireAssignmentAccess(
+      ctx,
+      actor,
+      args.assignmentId,
+    );
+    const enrollments = await ctx.db
+      .query("enrollments")
+      .withIndex("by_classId", (q) => q.eq("classId", cls._id))
+      .take(200);
+
+    const students = await Promise.all(
+      enrollments
+        .filter((enrollment) => enrollment.status === "ACTIVE")
+        .map(async (enrollment) => {
+          const [student, submission] = await Promise.all([
+            ctx.db.get("users", enrollment.studentId),
+            ctx.db
+              .query("submissions")
+              .withIndex("by_assignmentId_and_studentId", (q) =>
+                q.eq("assignmentId", assignment._id).eq("studentId", enrollment.studentId),
+              )
+              .first(),
+          ]);
+          const activeSubmission = submission && !submission.isDeleted ? submission : null;
+          return {
+            studentId: enrollment.studentId,
+            studentName: student?.fullName ?? "Siswa",
+            studentNis: student?.identifier ?? "-",
+            submissionId: activeSubmission?._id ?? null,
+            submittedAt: activeSubmission?.submittedAt ?? null,
+            score: activeSubmission?.score ?? null,
+            feedback: activeSubmission?.feedback ?? "",
+            status: !activeSubmission
+              ? "NOT_SUBMITTED"
+              : typeof activeSubmission.score === "number"
+                ? "GRADED"
+                : "SUBMITTED",
+          };
+        }),
+    );
+
+    return {
+      assignment: {
+        id: assignment._id,
+        title: assignment.title,
+        instruction: assignment.instruction,
+        deadline: assignment.deadline,
+        status: assignment.status,
+      },
+      class: { id: cls._id, name: cls.name, subject: cls.subject },
+      students: students.sort((a, b) => a.studentName.localeCompare(b.studentName)),
+    };
+  },
+});
+
 export const detail = query({
   args: {
     token: v.optional(v.string()),
@@ -172,6 +238,7 @@ export const detail = query({
       studentName: student?.fullName ?? "-",
       studentNis: student?.identifier ?? "-",
       link: submission.submissionUrl ?? "",
+      answerText: submission.answerText ?? "",
       note: submission.note ?? "",
       submittedAt: submission.submittedAt,
       updatedAt: submission.updatedAt,
@@ -179,6 +246,8 @@ export const detail = query({
       deletedAt: submission.deletedAt,
       deleteReason: submission.deleteReason,
       score: submission.score,
+      feedback: submission.feedback ?? "",
+      gradedAt: submission.gradedAt ?? null,
       files: files.map((file) => ({
         id: file._id,
         fileName: file.fileName,
@@ -188,6 +257,52 @@ export const detail = query({
         createdAt: file.createdAt,
       })),
     };
+  },
+});
+
+/** Guru menyimpan nilai dan umpan balik untuk satu hasil pengumpulan. */
+export const grade = mutation({
+  args: {
+    token: v.optional(v.string()),
+    submissionId: v.id("submissions"),
+    score: v.number(),
+    feedback: v.optional(v.string()),
+  },
+  handler: async (ctx, args) => {
+    const actor = await requireActor(ctx, args.token);
+    assertRole(actor, ["GURU", "SUPER_ADMIN"]);
+    const submission = await ctx.db.get("submissions", args.submissionId);
+    if (!submission || submission.isDeleted) {
+      throw new AppError("NOT_FOUND", "Pengumpulan tidak ditemukan");
+    }
+    const { assignment, cls } = await requireSubmissionAccess(ctx, actor, submission);
+    if (!Number.isFinite(args.score) || args.score < 0 || args.score > 100) {
+      throw new AppError("INVALID", "Nilai harus berada pada rentang 0–100");
+    }
+    const feedback = (args.feedback ?? "").trim();
+    if (feedback.length > 2000) {
+      throw new AppError("INVALID", "Umpan balik maksimal 2.000 karakter");
+    }
+
+    const now = Date.now();
+    await ctx.db.patch("submissions", submission._id, {
+      score: Math.round(args.score * 100) / 100,
+      feedback: feedback || undefined,
+      gradedById: actor._id,
+      gradedAt: now,
+    });
+    await writeAuditLog(ctx, actor, {
+      action: "submission.grade",
+      targetType: "submissions",
+      targetId: submission._id,
+      metadata: {
+        assignmentId: assignment._id,
+        classId: cls._id,
+        studentId: submission.studentId,
+        score: Math.round(args.score * 100) / 100,
+      },
+    });
+    return { ok: true, score: Math.round(args.score * 100) / 100, gradedAt: now };
   },
 });
 

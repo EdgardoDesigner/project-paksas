@@ -1,5 +1,6 @@
 import { v } from "convex/values";
-import { mutation, query, type MutationCtx, type QueryCtx } from "./_generated/server";
+import { mutation, query } from "./_generated/server";
+import { AppError, assertRole, requireActor, requireAssignmentAccess, requireEnrollment } from "./lib/auth";
 
 const COMPONENT_LABELS: Record<string, string> = {
   tugas1: "Tugas 1",
@@ -19,21 +20,11 @@ function dayString(ms: number) {
   return new Date(ms).toISOString().slice(0, 10);
 }
 
-async function getDemoStudent(ctx: QueryCtx | MutationCtx) {
-  const student = await ctx.db
-    .query("users")
-    .withIndex("by_role", (q) => q.eq("role", "SISWA"))
-    .first();
-  if (!student) throw new Error("Belum ada user SISWA di database");
-  return student;
-}
-
 export const bootstrap = query({
-  args: { studentId: v.optional(v.id("users")) },
+  args: { token: v.string() },
   handler: async (ctx, args) => {
-    const student = args.studentId
-      ? (await ctx.db.get("users", args.studentId)) || (await getDemoStudent(ctx))
-      : await getDemoStudent(ctx);
+    const student = await requireActor(ctx, args.token);
+    assertRole(student, ["SISWA"]);
 
     const enrollments = await ctx.db
       .query("enrollments")
@@ -136,17 +127,88 @@ export const bootstrap = query({
   },
 });
 
+/** Tugas Convex yang benar-benar tersedia untuk akun siswa yang sedang login. */
+export const assignmentsForStudent = query({
+  args: { token: v.optional(v.string()) },
+  handler: async (ctx, args) => {
+    const student = await requireActor(ctx, args.token);
+    assertRole(student, ["SISWA"]);
+    const enrollments = await ctx.db
+      .query("enrollments")
+      .withIndex("by_studentId", (q) => q.eq("studentId", student._id))
+      .take(100);
+
+    const classes = await Promise.all(
+      enrollments.filter((item) => item.status === "ACTIVE").map(async (enrollment) => {
+        const cls = await ctx.db.get("classes", enrollment.classId);
+        if (!cls) return null;
+        const assignmentDocs = await ctx.db
+          .query("assignments")
+          .withIndex("by_classId_and_status", (q) =>
+            q.eq("classId", cls._id).eq("status", "PUBLISHED"),
+          )
+          .take(100);
+        const assignments = await Promise.all(assignmentDocs.map(async (assignment) => {
+          const submission = await ctx.db
+            .query("submissions")
+            .withIndex("by_assignmentId_and_studentId", (q) =>
+              q.eq("assignmentId", assignment._id).eq("studentId", student._id),
+            )
+            .first();
+          const activeSubmission = submission && !submission.isDeleted ? submission : null;
+          const submissionFiles = activeSubmission
+            ? await ctx.db
+                .query("files")
+                .withIndex("by_submissionId_and_isDeleted", (q) =>
+                  q.eq("submissionId", activeSubmission._id).eq("isDeleted", false),
+                )
+                .take(20)
+            : [];
+          const files = await Promise.all(submissionFiles.map(async (file) => ({
+            id: file._id,
+            fileName: file.fileName,
+            mimeType: file.mimeType,
+            compressedSize: file.compressedSize,
+            url: await ctx.storage.getUrl(file.storageId),
+          })));
+          return {
+            id: assignment._id,
+            title: assignment.title,
+            instruction: assignment.instruction,
+            deadline: dayString(assignment.deadline),
+            submission: activeSubmission ? {
+              id: activeSubmission._id,
+              link: activeSubmission.submissionUrl ?? "",
+              answerText: activeSubmission.answerText ?? activeSubmission.note ?? "",
+              submittedAt: activeSubmission.submittedAt,
+              score: activeSubmission.score ?? null,
+              feedback: activeSubmission.feedback ?? "",
+              attachments: files,
+            } : null,
+          };
+        }));
+        return {
+          id: cls._id,
+          name: cls.name,
+          subject: cls.subject,
+          assignments,
+        };
+      }),
+    );
+    return { student: { id: student._id, name: student.fullName }, classes: classes.filter(Boolean) };
+  },
+});
+
 export const saveProgress = mutation({
   args: {
-    studentId: v.optional(v.id("users")),
+    token: v.string(),
     materialId: v.id("materials"),
     completed: v.boolean(),
     note: v.optional(v.string()),
   },
   handler: async (ctx, input) => {
-    const student = input.studentId
-      ? (await ctx.db.get("users", input.studentId)) || (await getDemoStudent(ctx))
-      : await getDemoStudent(ctx);
+    const student = await requireActor(ctx, input.token);
+    assertRole(student, ["SISWA"]);
 
     const now = Date.now();
     const existing = await ctx.db
@@ -179,41 +241,56 @@ export const saveProgress = mutation({
 
 export const submitAssignment = mutation({
   args: {
-    studentId: v.optional(v.id("users")),
+    token: v.optional(v.string()),
     assignmentId: v.id("assignments"),
     link: v.optional(v.string()),
+    answerText: v.optional(v.string()),
     note: v.optional(v.string()),
   },
   handler: async (ctx, input) => {
-    const student = input.studentId
-      ? (await ctx.db.get("users", input.studentId)) || (await getDemoStudent(ctx))
-      : await getDemoStudent(ctx);
+    const student = await requireActor(ctx, input.token);
+    assertRole(student, ["SISWA"]);
+    const { assignment, cls } = await requireAssignmentAccess(ctx, student, input.assignmentId);
+    await requireEnrollment(ctx, cls._id, student._id);
 
     const now = Date.now();
     const existing = await ctx.db
       .query("submissions")
       .withIndex("by_assignmentId_and_studentId", (q) =>
-        q.eq("assignmentId", input.assignmentId).eq("studentId", student._id),
+        q.eq("assignmentId", assignment._id).eq("studentId", student._id),
       )
       .first();
 
+    if (existing?.score !== undefined) {
+      throw new AppError("FORBIDDEN", "Tugas sudah dinilai. Hubungi guru jika perlu mengirim ulang.");
+    }
+
+    let submissionId;
     if (existing) {
+      submissionId = existing._id;
       await ctx.db.patch("submissions", existing._id, {
         submissionUrl: input.link || undefined,
-        note: input.note || undefined,
+        answerText: input.answerText || undefined,
+        note: input.note || input.answerText || undefined,
+        isDeleted: false,
+        deletedAt: undefined,
+        deletedBy: undefined,
+        deleteReason: undefined,
+        submittedAt: now,
         updatedAt: now,
       });
     } else {
-      await ctx.db.insert("submissions", {
-        assignmentId: input.assignmentId,
+      submissionId = await ctx.db.insert("submissions", {
+        assignmentId: assignment._id,
         studentId: student._id,
         submissionUrl: input.link || undefined,
-        note: input.note || undefined,
+        answerText: input.answerText || undefined,
+        note: input.note || input.answerText || undefined,
         submittedAt: now,
         updatedAt: now,
       });
     }
 
-    return { updatedAt: dayString(now) };
+    return { submissionId, updatedAt: dayString(now) };
   },
 });

@@ -1,6 +1,7 @@
 import { useEffect } from "react";
 import Head from "next/head";
 import { guruShellHtml } from "../lib/guruShell";
+import { getRequestUser, homeForRole } from "../lib/serverAuth";
 
 export default function GuruPage() {
   useEffect(() => {
@@ -27,4 +28,11 @@ export default function GuruPage() {
       <div dangerouslySetInnerHTML={{ __html: guruShellHtml }} />
     </>
   );
+}
+
+export async function getServerSideProps(context: { req: import("http").IncomingMessage }) {
+  const user = await getRequestUser(context.req);
+  if (!user) return { redirect: { destination: "/login?next=%2F", permanent: false } };
+  if (user.role !== "guru") return { redirect: { destination: homeForRole(user.role), permanent: false } };
+  return { props: {} };
 }

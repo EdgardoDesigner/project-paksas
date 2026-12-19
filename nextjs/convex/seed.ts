@@ -1,15 +1,19 @@
 import { mutation } from "./_generated/server";
 import type { Id } from "./_generated/dataModel";
+import { hashPassword } from "./lib/password";
+import { v } from "convex/values";
 
 const DAY = 24 * 60 * 60 * 1000;
 
 /**
- * Isi database demo SIFORA. Idempoten: kalau sudah ada user, tidak melakukan
- * apa-apa. Jalankan manual dengan `npx convex run seed:run`.
+ * Isi database awal. Setiap sandi harus diberikan secara eksplisit dan di-hash.
  */
 export const run = mutation({
-  args: {},
-  handler: async (ctx) => {
+  args: { teacherPassword: v.string(), studentPassword: v.string() },
+  handler: async (ctx, args) => {
+    if (args.teacherPassword.length < 12 || args.studentPassword.length < 12) {
+      throw new Error("Sandi awal minimal 12 karakter.");
+    }
     const existing = await ctx.db.query("users").first();
     if (existing) return { seeded: false };
 
@@ -19,19 +23,8 @@ export const run = mutation({
       role: "GURU",
       identifier: "198701152010011001",
       email: "budi.santoso@sinbar.local",
-      passwordHash: "demo",
+      passwordHash: await hashPassword(args.teacherPassword),
       fullName: "Budi Santoso, S.Kom.",
-      isActive: true,
-      createdAt: now,
-      updatedAt: now,
-    });
-
-    await ctx.db.insert("users", {
-      role: "SUPER_ADMIN",
-      identifier: "admin",
-      email: "admin@sinbar.local",
-      passwordHash: "demo",
-      fullName: "Super Admin SIFORA",
       isActive: true,
       createdAt: now,
       updatedAt: now,
@@ -65,7 +58,7 @@ export const run = mutation({
         role: "SISWA",
         identifier: nis,
         email: `${nis}@sinbar.local`,
-        passwordHash: "demo",
+        passwordHash: await hashPassword(args.studentPassword),
         fullName: studentNames[i],
         isActive: true,
         createdAt: now,

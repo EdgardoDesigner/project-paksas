@@ -1,18 +1,15 @@
 import { useEffect, useState } from "react";
 import Head from "next/head";
 import { useRouter } from "next/router";
-import { getSession } from "../lib/lmsTypes";
+import { saveSession } from "../lib/lmsTypes";
 import { siswaShellHtml } from "../lib/siswaShell";
+import { getRequestUser, homeForRole, loginLocation, type ServerUser } from "../lib/serverAuth";
 
-export default function GradesPage() {
+export default function GradesPage({ authUser }: { authUser: ServerUser }) {
   const router = useRouter();
   const [authReady, setAuthReady] = useState(false);
   useEffect(() => {
-    const session = getSession();
-    if (!session || session.role !== "siswa") {
-      router.replace(`/login?next=${encodeURIComponent("/grades")}`);
-      return;
-    }
+    saveSession({ name: authUser.name, email: authUser.email, role: authUser.role });
     setAuthReady(true);
     // Sama seperti halaman siswa; siswa-app.js mendeteksi path /grades
     // dan langsung membuka tab Nilai.
@@ -27,7 +24,7 @@ export default function GradesPage() {
       const w = window as unknown as { _toastTimer?: number };
       if (w._toastTimer) clearTimeout(w._toastTimer);
     };
-  }, [router]);
+  }, [router, authUser]);
 
   if (!authReady) return null;
 
@@ -40,4 +37,11 @@ export default function GradesPage() {
       <div dangerouslySetInnerHTML={{ __html: siswaShellHtml }} />
     </>
   );
+}
+
+export async function getServerSideProps(context: { req: import("http").IncomingMessage; resolvedUrl: string }) {
+  const user = await getRequestUser(context.req);
+  if (!user) return { redirect: { destination: loginLocation(context.resolvedUrl), permanent: false } };
+  if (user.role !== "siswa") return { redirect: { destination: homeForRole(user.role), permanent: false } };
+  return { props: { authUser: user } };
 }

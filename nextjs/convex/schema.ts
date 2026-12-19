@@ -114,6 +114,7 @@ export default defineSchema({
     assignmentId: v.id("assignments"),
     studentId: v.id("users"),
     submissionUrl: v.optional(v.string()),
+    answerText: v.optional(v.string()),
     fileUrl: v.optional(v.string()),
     note: v.optional(v.string()),
     submittedAt: v.number(),
@@ -126,6 +127,7 @@ export default defineSchema({
     deletedBy: v.optional(v.id("users")),
     deleteReason: v.optional(v.string()),
     score: v.optional(v.number()),
+    feedback: v.optional(v.string()),
     gradedById: v.optional(v.id("users")),
     gradedAt: v.optional(v.number()),
   })

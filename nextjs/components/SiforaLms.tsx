@@ -759,24 +759,6 @@ export default function SiforaLms({ initialRole = "siswa" }: { initialRole?: Rol
               ))}
             </select>
 
-            <div className="mode-switch" role="tablist">
-              <button
-                type="button"
-                className={`mode-btn ${role === "siswa" ? "active" : ""}`}
-                onClick={() => setRole("siswa")}
-              >
-                <span className="ms ms-sm">school</span>
-                <span>Siswa</span>
-              </button>
-              <button
-                type="button"
-                className={`mode-btn ${role === "guru" ? "active" : ""}`}
-                onClick={() => setRole("guru")}
-              >
-                <span className="ms ms-sm">co_present</span>
-                <span>Guru</span>
-              </button>
-            </div>
           </div>
         </div>
       </header>

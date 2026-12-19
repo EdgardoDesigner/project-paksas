@@ -1,5 +1,6 @@
 import Head from "next/head";
 import AdminWorkspace from "../components/AdminWorkspace";
+import { getRequestUser, homeForRole } from "../lib/serverAuth";
 
 export default function AdminPage() {
   return (
@@ -11,5 +12,12 @@ export default function AdminPage() {
       <AdminWorkspace />
     </>
   );
+}
+
+export async function getServerSideProps(context: { req: import("http").IncomingMessage }) {
+  const user = await getRequestUser(context.req);
+  if (!user) return { redirect: { destination: "/login?next=%2Fadmin", permanent: false } };
+  if (user.role !== "admin") return { redirect: { destination: homeForRole(user.role), permanent: false } };
+  return { props: {} };
 }
 

@@ -4,6 +4,13 @@ var state = {
   activeClassId: null,
   classes: [],
   dirtyGrades: {},
+  reviewAssignmentId: null,
+  reviewData: null,
+  reviewDetail: null,
+  reviewStudentId: null,
+  reviewFilter: "all",
+  reviewError: "",
+  reviewLoading: false,
   ready: false
 };
 
@@ -18,7 +25,7 @@ async function guruApi(action, payload) {
   return json.result;
 }
 
-async function loadGuruData(preferredClassId) {
+async function loadGuruData(preferredClassId, options = {}) {
   const res = await fetch("/api/guru/data", { cache: "no-store" });
   if (!res.ok) throw new Error("Gagal memuat data guru");
   const data = await res.json();
@@ -28,7 +35,7 @@ async function loadGuruData(preferredClassId) {
   const found = state.classes.find((c) => String(c.id) === String(want));
   state.activeClassId = found ? found.id : state.classes[0] ? state.classes[0].id : null;
   syncHeader();
-  renderCurrentTab();
+  if (options.render !== false) renderCurrentTab();
 }
 
 function isEditingField() {
@@ -38,13 +45,18 @@ function isEditingField() {
   return tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT";
 }
 
-// Polling ringan agar data guru ikut ter-update (mis. jumlah pengumpulan).
+// Perbarui data di latar belakang tanpa menggambar ulang halaman yang sedang dibuka.
+var guruPollInFlight = false;
 setInterval(function () {
   if (!state.ready) return;
+  if (guruPollInFlight) return;
   if (Object.keys(state.dirtyGrades).length) return;
   if (isEditingField()) return;
-  loadGuruData().catch(function () {});
-}, 5000);
+  guruPollInFlight = true;
+  loadGuruData(undefined, { render: false }).catch(function () {}).finally(function () {
+    guruPollInFlight = false;
+  });
+}, 15000);
 
 function getActiveClass() {
   return state.classes.find((c) => String(c.id) === String(state.activeClassId)) || state.classes[0] || null;
@@ -99,17 +111,47 @@ function computeClassStats(cls) {
 function changeActiveClass(classId) {
   state.activeClassId = classId;
   state.dirtyGrades = {};
+  state.reviewAssignmentId = null;
+  state.reviewData = null;
+  state.reviewDetail = null;
   syncHeader();
   renderCurrentTab();
 }
 
 function switchTab(tabName) {
   state.activeTab = tabName;
-  document.querySelectorAll(".nav-item, .gnav-btn").forEach((btn) => {
-    btn.classList.toggle("active", btn.dataset.tab === tabName);
+  if (tabName !== "assignments") {
+    state.reviewAssignmentId = null;
+    state.reviewData = null;
+    state.reviewDetail = null;
+  }
+  const mobileTab = tabName === "overview" || tabName === "materials" ? "overview" : (tabName === "grades" || tabName === "assignments" ? "assignments" : "students");
+  document.querySelectorAll(".nav-item[data-tab], .gnav-btn, .class-tab").forEach((btn) => {
+    btn.classList.toggle("active", btn.dataset.tab === (btn.classList.contains("gnav-btn") ? mobileTab : tabName));
   });
+  const breadcrumb = document.getElementById("teacherBreadcrumb");
+  const cls = getActiveClass();
+  if (breadcrumb) breadcrumb.textContent = tabName === "overview"
+    ? "Guru · Kelas saya"
+    : `Guru · ${cls ? `${cls.name} · ${cls.subject}` : "Kelas"} · ${({ materials: "Struktur materi", students: "Siswa", assignments: "Tugas", grades: "Nilai" })[tabName] || ""}`;
   renderCurrentTab();
   window.scrollTo({ top: 0, behavior: "smooth" });
+}
+
+function toggleTeacherSidebar() {
+  const workspace = document.querySelector(".workspace");
+  const toggle = document.querySelector(".teacher-menu-toggle");
+  if (!workspace || !toggle) return;
+  const collapsed = workspace.classList.toggle("sidebar-is-collapsed");
+  toggle.setAttribute("aria-expanded", String(!collapsed));
+  toggle.setAttribute("aria-label", collapsed ? "Buka menu guru" : "Tutup menu guru");
+  toggle.classList.toggle("is-collapsed", collapsed);
+}
+
+async function teacherLogout() {
+  try { await fetch("/api/auth/logout", { method: "POST" }); } catch (_) {}
+  try { localStorage.removeItem("sifora_auth_session_v1"); } catch (_) {}
+  window.location.assign("/login");
 }
 
 function syncHeader() {
@@ -118,12 +160,36 @@ function syncHeader() {
   if (!selector) return;
 
   selector.innerHTML = state.classes
-    .map((c) => `<option value="${c.id}" ${cls && String(c.id) === String(cls.id) ? "selected" : ""}>${c.name} — ${c.subject}</option>`)
+    .map((c) => `<option value="${escapeOverviewText(c.id)}" ${cls && String(c.id) === String(cls.id) ? "selected" : ""}>${escapeOverviewText(c.name)} — ${escapeOverviewText(c.subject)}</option>`)
     .join("");
 
-  document.getElementById("pillStudents").textContent = cls ? computeClassStats(cls).totalStudents : 0;
-  document.getElementById("pillMaterials").textContent = cls ? cls.materials.length : 0;
-  document.getElementById("pillAssignments").textContent = cls ? cls.assignments.length : 0;
+  const pendingCount = state.classes.reduce((sum, item) => sum + (item.assignments || []).reduce((n, assignment) => n + Number(assignment.submitted || 0), 0), 0);
+  const studentPill = document.getElementById("pillStudents");
+  const materialPill = document.getElementById("pillMaterials");
+  const assignmentPill = document.getElementById("pillAssignments");
+  if (studentPill) studentPill.textContent = cls ? computeClassStats(cls).totalStudents : 0;
+  if (materialPill) materialPill.textContent = cls ? cls.materials.length : 0;
+  if (assignmentPill) assignmentPill.textContent = pendingCount;
+
+  const classList = document.getElementById("teacherClassList");
+  if (classList) {
+    const colors = ["#2456E0", "#0F766E", "#6D28D9", "#C2410C", "#BE185D", "#0369A1"];
+    classList.innerHTML = state.classes.map((item, index) => `
+      <button type="button" class="teacher-sidebar-class ${cls && String(cls.id) === String(item.id) ? "active" : ""}" data-sidebar-class="${escapeOverviewText(item.id)}" aria-current="${cls && String(cls.id) === String(item.id) ? "true" : "false"}">
+        <span class="teacher-sidebar-dot" style="background:${colors[index % colors.length]}"></span>
+        <span>${escapeOverviewText(item.name)} · ${escapeOverviewText(item.subject)}</span>
+      </button>`).join("");
+    classList.querySelectorAll("[data-sidebar-class]").forEach((button) => {
+      button.addEventListener("click", () => {
+        changeActiveClass(button.getAttribute("data-sidebar-class"));
+        switchTab("materials");
+      });
+    });
+  }
+  const breadcrumb = document.getElementById("teacherBreadcrumb");
+  if (breadcrumb) breadcrumb.textContent = state.activeTab === "overview"
+    ? "Guru · Kelas saya"
+    : `Guru · ${cls ? `${cls.name} · ${cls.subject}` : "Kelas"} · ${({ materials: "Struktur materi", students: "Siswa", assignments: "Tugas", grades: "Nilai" })[state.activeTab] || ""}`;
 
   if (!cls) {
     document.getElementById("heroClassBadge").textContent = "Belum ada kelas";
@@ -156,7 +222,33 @@ async function handleAddClass(e) {
   }
 }
 
-function renderOverview(cls, stats) {
+function escapeOverviewText(value) {
+  return String(value == null ? "" : value).replace(/[&<>"']/g, function (char) {
+    return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[char];
+  });
+}
+
+function renderOverview() {
+  const classes = state.classes || [];
+  const totals = classes.reduce((sum, item) => {
+    const activeStudents = (item.students || []).filter((student) => student.active);
+    sum.students += activeStudents.length;
+    sum.submitted += (item.assignments || []).reduce((n, assignment) => n + Number(assignment.submitted || 0), 0);
+    activeStudents.forEach((student) => ["tugas1", "kuis1", "praktik"].forEach((component) => {
+      const score = student.scores[component];
+      if (typeof score === "number") { sum.gradeTotal += score; sum.gradeCount++; }
+    }));
+    return sum;
+  }, { students: 0, submitted: 0, gradeTotal: 0, gradeCount: 0 });
+  const average = totals.gradeCount ? (totals.gradeTotal / totals.gradeCount).toLocaleString("id-ID", { maximumFractionDigits: 1 }) : "—";
+  const colors = ["#2456E0", "#0F766E", "#6D28D9", "#C2410C", "#BE185D", "#0369A1"];
+  const groups = new Map();
+  classes.forEach((item) => {
+    const key = item.name || "Kelas";
+    if (!groups.has(key)) groups.set(key, []);
+    groups.get(key).push(item);
+  });
+
   return `
     <div class="kpi-grid">
       <div class="kpi-card">
@@ -164,87 +256,52 @@ function renderOverview(cls, stats) {
           <div class="kpi-label">Siswa Aktif</div>
           <div class="kpi-icon"><span class="ms ms-fill">groups</span></div>
         </div>
-        <div class="kpi-value">${stats.totalStudents}</div>
-        <div class="kpi-hint">Di kelas ${cls.name}</div>
-      </div>
-      <div class="kpi-card green">
-        <div class="kpi-top">
-          <div class="kpi-label">Tugas Published</div>
-          <div class="kpi-icon"><span class="ms ms-fill">task_alt</span></div>
-        </div>
-        <div class="kpi-value">${stats.publishedTasks}</div>
-        <div class="kpi-hint">Total ${cls.assignments.length} tugas dibuat</div>
+        <div class="kpi-value">${totals.students}</div>
+        <div class="kpi-hint">Di semua kelas yang Anda ampu</div>
       </div>
       <div class="kpi-card orange">
         <div class="kpi-top">
-          <div class="kpi-label">Lewat Tenggat</div>
-          <div class="kpi-icon"><span class="ms ms-fill">schedule</span></div>
+          <div class="kpi-label">Pengumpulan</div>
+          <div class="kpi-icon"><span class="ms ms-fill">fact_check</span></div>
         </div>
-        <div class="kpi-value">${stats.overdueTasks}</div>
-        <div class="kpi-hint">Perlu cek pengumpulan</div>
+        <div class="kpi-value">${totals.submitted}</div>
+        <div class="kpi-hint">Terkirim dari semua kelas</div>
       </div>
-      <div class="kpi-card purple">
+      <div class="kpi-card green">
         <div class="kpi-top">
-          <div class="kpi-label">Kelengkapan Nilai</div>
+          <div class="kpi-label">Rata-rata nilai</div>
           <div class="kpi-icon"><span class="ms ms-fill">monitoring</span></div>
         </div>
-        <div class="kpi-value">${stats.completionPct}%</div>
-        <div class="kpi-hint">Dari seluruh komponen nilai</div>
+        <div class="kpi-value">${average}</div>
+        <div class="kpi-hint">Dari nilai yang sudah diinput</div>
       </div>
     </div>
 
-    <div class="panel">
+    <section class="panel teacher-classes-panel">
       <div class="panel-header">
-        <div>
-          <div class="panel-title">Ringkasan Kelas ${cls.name} — ${cls.subject}</div>
-          <div class="panel-sub">${cls.term}</div>
-        </div>
-        <button class="btn btn-primary btn-sm" onclick="switchTab('grades')">
-          <span class="ms ms-sm">arrow_forward</span>
-          <span>Buka Input Nilai</span>
-        </button>
+        <div><div class="panel-title">Kelas saya</div><div class="panel-sub">Pilih mapel untuk mengelola materi, siswa, tugas, dan nilai.</div></div>
+        <button class="btn btn-primary" onclick="openModal('classModal')"><span class="ms ms-sm">add</span><span>Tambah kelas / mapel</span></button>
       </div>
-      <div style="display:flex; justify-content:space-between; font-size:13px; font-weight:700;">
-        <span>Progres Input Nilai</span>
-        <span>${stats.completionPct}%</span>
-      </div>
-      <div class="progress-track">
-        <div class="progress-fill" style="width:${stats.completionPct}%"></div>
-      </div>
-      <div style="font-size:12px; color:var(--text-muted);">
-        ${stats.totalStudents === 0 ? "Belum ada siswa di kelas ini. Tambahkan siswa di menu Daftar Siswa." : "Data terhitung otomatis dan aman dari pembagian nol."}
-      </div>
-    </div>
-
-    <div class="panel">
-      <div class="panel-title" style="margin-bottom:14px;">Akses Cepat</div>
-      <div class="quick-grid">
-        <div class="quick-card" onclick="switchTab('students')">
-          <div class="quick-top">
-            <div class="quick-icon-wrap"><span class="ms">group_add</span></div>
-            <span class="ms quick-arrow">arrow_forward</span>
+      ${classes.length ? Array.from(groups.entries()).map(([groupName, items]) => `
+        <section class="teacher-class-group">
+          <h2>${escapeOverviewText(groupName)}</h2>
+          <div class="teacher-course-grid">
+            ${items.map((item) => {
+              const color = colors[classes.indexOf(item) % colors.length];
+              const students = (item.students || []).filter((student) => student.active).length;
+              const submitted = (item.assignments || []).reduce((n, assignment) => n + Number(assignment.submitted || 0), 0);
+              const published = (item.assignments || []).filter((assignment) => assignment.status === "Published").length;
+              return `<button type="button" class="teacher-course-card" data-open-class="${escapeOverviewText(item.id)}" style="--course-color:${color}">
+                <span class="teacher-course-subject">${escapeOverviewText(item.subject || "Mapel")}</span>
+                <span class="teacher-course-meta">${students} siswa · ${(item.materials || []).length} materi</span>
+                <span class="teacher-course-teacher">${escapeOverviewText(item.term || "Kelas aktif")}</span>
+                <span class="teacher-course-foot"><span>${published} tugas aktif</span><span class="teacher-course-badge">${submitted} pengumpulan</span></span>
+              </button>`;
+            }).join("")}
           </div>
-          <div style="font-weight:700; color:var(--navy-900); margin-top:12px;">Daftar Siswa</div>
-          <div style="font-size:13px; color:var(--text-muted); margin-top:4px;">Tambah satuan atau massal, edit, dan atur status siswa.</div>
-        </div>
-        <div class="quick-card" onclick="switchTab('materials')">
-          <div class="quick-top">
-            <div class="quick-icon-wrap" style="background:var(--purple-50); color:var(--purple-600);"><span class="ms">video_library</span></div>
-            <span class="ms quick-arrow">arrow_forward</span>
-          </div>
-          <div style="font-weight:700; color:var(--navy-900); margin-top:12px;">Materi (Foto & YT)</div>
-          <div style="font-size:13px; color:var(--text-muted); margin-top:4px;">Buat materi dengan judul, deskripsi, foto, dan video YouTube.</div>
-        </div>
-        <div class="quick-card" onclick="switchTab('assignments')">
-          <div class="quick-top">
-            <div class="quick-icon-wrap" style="background:var(--green-50); color:var(--green-600);"><span class="ms">fact_check</span></div>
-            <span class="ms quick-arrow">arrow_forward</span>
-          </div>
-          <div style="font-weight:700; color:var(--navy-900); margin-top:12px;">Tugas & Pengumpulan</div>
-          <div style="font-size:13px; color:var(--text-muted); margin-top:4px;">Buat tugas baru dan pantau progres pengumpulan siswa.</div>
-        </div>
-      </div>
-    </div>
+        </section>
+      `).join("") : `<div class="empty-state">Belum ada kelas. Tambahkan kelas untuk mulai mengelola pembelajaran.</div>`}
+    </section>
   `;
 }
 
@@ -587,46 +644,20 @@ async function toggleStudentStatus(studentId) {
 
 function renderMaterials(cls) {
   return `
-    <div class="panel">
-      <div class="panel-header">
-        <div>
-          <div class="panel-title">Tambah Materi Pembelajaran</div>
-          <div class="panel-sub">Lengkapi dengan judul, deskripsi, foto (URL/upload), dan link video YouTube</div>
-        </div>
-      </div>
-
-      <form onsubmit="handleAddMaterial(event)">
-        <div class="form-grid-2">
-          <div class="field">
-            <label>Judul Materi *</label>
-            <input type="text" id="matTitle" placeholder="Contoh: Struktur Data Array" required />
-          </div>
-          <div class="field">
-            <label>Link Video YouTube (Opsional)</label>
-            <input type="url" id="matYoutube" placeholder="https://www.youtube.com/watch?v=..." />
-          </div>
-        </div>
-
-        <div class="form-grid-2">
-          <div class="field">
-            <label>URL Foto / Ilustrasi (Opsional)</label>
-            <input type="url" id="matPhotoUrl" placeholder="https://... (atau pilih file gambar di sebelah)" />
-          </div>
-          <div class="field">
-            <label>Upload Foto dari Perangkat (Opsional)</label>
-            <input type="file" id="matPhotoFile" accept="image/*" />
-          </div>
-        </div>
-
-        <div class="field">
-          <label>Deskripsi Materi *</label>
-          <textarea id="matDesc" placeholder="Tuliskan penjelasan materi, poin penting, atau panduan belajar..." required></textarea>
-        </div>
-
-        <button type="submit" class="btn btn-purple">
-          <span class="ms ms-sm">publish</span>
-          <span>Publikasikan Materi</span>
-        </button>
+    <div class="panel teacher-editor">
+      <div class="panel-header"><div><div class="panel-title">Tambah materi</div><div class="panel-sub">Susun artikel dan media untuk ${escapeOverviewText(cls.name)}.</div></div></div>
+      <form onsubmit="handleAddMaterial(event)" class="teacher-editor-form">
+        <section class="teacher-editor-section"><h2>Detail materi</h2><div class="form-grid-2">
+          <div class="field"><label for="matTitle">Judul sub bab *</label><input type="text" id="matTitle" placeholder="Contoh: 4.3 Memanipulasi DOM" required /></div>
+          <div class="field"><label>Kelas</label><div class="teacher-editor-readonly">${escapeOverviewText(cls.name)} · ${escapeOverviewText(cls.subject)}</div></div>
+        </div></section>
+        <section class="teacher-editor-section"><h2>Isi artikel</h2><div class="field"><label for="matDesc">Konten materi *</label><textarea id="matDesc" placeholder="Tuliskan artikel, langkah belajar, dan poin penting..." required></textarea></div></section>
+        <section class="teacher-editor-section"><h2>Lampiran</h2><div class="form-grid-2">
+          <div class="field"><label for="matPhotoUrl">Tautan foto (opsional)</label><input type="url" id="matPhotoUrl" placeholder="https://..." /></div>
+          <div class="field"><label for="matPhotoFile">Pilih foto dari perangkat</label><input type="file" id="matPhotoFile" accept="image/*" /></div>
+          <div class="field"><label for="matYoutube">Sematkan YouTube (opsional)</label><input type="url" id="matYoutube" placeholder="https://www.youtube.com/watch?v=..." /></div>
+        </div></section>
+        <div class="teacher-editor-actions"><span class="review-muted">Materi akan langsung diterbitkan untuk kelas ini.</span><button type="submit" class="btn btn-purple"><span class="ms ms-sm">publish</span><span>Terbitkan materi</span></button></div>
       </form>
     </div>
 
@@ -672,6 +703,27 @@ function renderMaterials(cls) {
   `;
 }
 
+async function compactMaterialPhoto(file) {
+  if (!file || !file.type.startsWith("image/") || typeof createImageBitmap !== "function") return file;
+  try {
+    const image = await createImageBitmap(file);
+    const scale = Math.min(1, 1600 / Math.max(image.width, image.height));
+    const canvas = document.createElement("canvas");
+    canvas.width = Math.max(1, Math.round(image.width * scale));
+    canvas.height = Math.max(1, Math.round(image.height * scale));
+    const context = canvas.getContext("2d");
+    if (!context) return file;
+    context.fillStyle = "#fff";
+    context.fillRect(0, 0, canvas.width, canvas.height);
+    context.drawImage(image, 0, 0, canvas.width, canvas.height);
+    image.close();
+    const blob = await new Promise((resolve) => canvas.toBlob(resolve, "image/jpeg", 0.82));
+    return blob && blob.size < file.size ? blob : file;
+  } catch (_) {
+    return file;
+  }
+}
+
 async function handleAddMaterial(e) {
   e.preventDefault();
   const cls = getActiveClass();
@@ -701,9 +753,11 @@ async function handleAddMaterial(e) {
   };
 
   if (fileInput.files && fileInput.files[0]) {
-    const reader = new FileReader();
-    reader.onload = () => saveMat(reader.result);
-    reader.readAsDataURL(fileInput.files[0]);
+    compactMaterialPhoto(fileInput.files[0]).then((compactFile) => {
+      const reader = new FileReader();
+      reader.onload = () => saveMat(reader.result);
+      reader.readAsDataURL(compactFile);
+    });
   } else {
     saveMat(typedPhoto);
   }
@@ -726,77 +780,218 @@ function renderAssignments(cls) {
   const totalStudents = cls.students.filter((s) => s.active).length;
 
   return `
-    <div class="panel">
-      <div class="panel-title" style="margin-bottom:12px;">Buat Tugas Baru</div>
-      <form onsubmit="handleAddAssignment(event)">
-        <div class="form-grid-2">
-          <div class="field">
-            <label>Judul Tugas *</label>
-            <input type="text" id="assignTitle" placeholder="Contoh: Praktik HTML & CSS Card" required />
-          </div>
-          <div class="field">
-            <label>Tenggat Waktu (Deadline) *</label>
-            <input type="date" id="assignDeadline" required />
-          </div>
-        </div>
-        <div class="field">
-          <label>Instruksi Tugas</label>
-          <textarea id="assignInstruction" placeholder="Jelaskan langkah pengerjaan tugas untuk siswa..."></textarea>
-        </div>
-        <button type="submit" class="btn btn-primary">
-          <span class="ms ms-sm">add_task</span>
-          <span>Simpan Tugas</span>
-        </button>
+    <details class="panel assignment-create teacher-editor">
+      <summary><span class="ms ms-sm">add</span><span>Buat tugas</span></summary>
+      <form onsubmit="handleAddAssignment(event)" class="teacher-editor-form">
+        <section class="teacher-editor-section"><h2>Detail tugas</h2><div class="form-grid-2">
+          <div class="field"><label for="assignTitle">Judul *</label><input type="text" id="assignTitle" placeholder="Contoh: Praktik HTML & CSS Card" required /></div>
+          <div class="field"><label for="assignDeadline">Tanggal tenggat *</label><input type="date" id="assignDeadline" required /></div>
+        </div><div class="field"><label for="assignInstruction">Instruksi</label><textarea id="assignInstruction" placeholder="Jelaskan langkah pengerjaan tugas untuk siswa..."></textarea></div></section>
+        <section class="teacher-editor-section"><h2>Cara siswa mengumpulkan</h2><p class="review-muted">Siswa dapat mengirim tautan hasil tugas atau menulis jawaban langsung di halaman tugas.</p></section>
+        <section class="teacher-editor-section"><h2>Untuk kelas</h2><div class="teacher-editor-readonly">${escapeOverviewText(cls.name)} · ${escapeOverviewText(cls.subject)} · ${totalStudents} siswa</div></section>
+        <div class="teacher-editor-actions"><span class="review-muted">Tugas akan langsung diterbitkan.</span><button type="submit" class="btn btn-primary"><span class="ms ms-sm">add_task</span><span>Tugaskan</span></button></div>
       </form>
-    </div>
+    </details>
 
     <div class="panel">
-      <div class="panel-title" style="margin-bottom:12px;">Daftar Tugas — ${cls.name}</div>
+      <div class="panel-header">
+        <div><div class="panel-title">Tugas kelas</div><div class="panel-sub">Tugas dan progres pengumpulan siswa.</div></div>
+      </div>
       ${
         cls.assignments.length === 0
           ? `<div class="empty-state"><span class="ms ms-lg">assignment_late</span><div>Belum ada tugas di kelas ini.</div></div>`
           : `
-        <div class="table-wrap">
-          <table>
-            <thead>
-              <tr>
-                <th>Judul Tugas</th>
-                <th>Deadline</th>
-                <th>Pengumpulan</th>
-                <th>Aksi</th>
-              </tr>
-            </thead>
-            <tbody>
-              ${cls.assignments
-                .map((a) => {
-                  const pct = totalStudents > 0 ? Math.min(100, Math.round((a.submitted / totalStudents) * 100)) : 0;
-                  return `
-                    <tr>
-                      <td><strong>${a.title}</strong></td>
-                      <td>${a.deadline}</td>
-                      <td style="min-width:175px;">
-                        <div style="font-size:12px; font-weight:700;">${a.submitted}/${totalStudents} siswa (${pct}%)</div>
-                        <div class="progress-track" style="height:8px; margin:5px 0 0;">
-                          <div class="progress-fill" style="width:${pct}%"></div>
-                        </div>
-                      </td>
-                      <td>
-                        <button class="btn btn-ghost btn-sm" onclick="switchTab('grades')">
-                          <span class="ms ms-sm">grade</span>
-                          <span>Beri Nilai</span>
-                        </button>
-                      </td>
-                    </tr>
-                  `;
-                })
-                .join("")}
-            </tbody>
-          </table>
+        <div class="assignment-list">
+          ${cls.assignments.map((a) => {
+            const submitted = Number(a.submitted || 0);
+            const assigned = Math.max(0, totalStudents - submitted);
+            const due = a.deadline ? new Date(`${a.deadline}T00:00:00`).toLocaleDateString("id-ID", { day: "numeric", month: "short", year: "numeric" }) : "Tanpa tenggat";
+            const isPublished = a.status === "Published";
+            return `<article class="assignment-row">
+              <span class="assignment-icon"><span class="ms ms-sm">assignment</span></span>
+              <div class="assignment-copy"><strong>${escapeOverviewText(a.title)}</strong><span>${isPublished ? `Tenggat ${due}` : "Belum diterbitkan · draf"}</span></div>
+              ${isPublished ? `<div class="assignment-stats"><div><strong>${submitted}</strong><span>Diserahkan</span></div><div><strong>${assigned}</strong><span>Belum kumpul</span></div></div>` : `<span class="badge b-gray">Draf</span>`}
+              <button type="button" class="btn btn-ghost btn-sm assignment-review" data-review-assignment="${escapeOverviewText(a.id)}">Periksa pengumpulan</button>
+            </article>`;
+          }).join("")}
         </div>
       `
       }
     </div>
   `;
+}
+
+function reviewSafeUrl(value) {
+  try {
+    const url = new URL(String(value || ""));
+    return url.protocol === "http:" || url.protocol === "https:" ? url.href : "";
+  } catch (_) {
+    return "";
+  }
+}
+
+function reviewDate(value) {
+  if (!value) return "—";
+  const date = new Date(value);
+  return Number.isNaN(date.getTime()) ? "—" : date.toLocaleString("id-ID", { dateStyle: "medium", timeStyle: "short" });
+}
+
+function renderAssignmentReview() {
+  if (state.reviewLoading && !state.reviewData) {
+    return `<div class="panel review-empty"><div><span class="ms ms-lg">hourglass_top</span><p>Memuat pengumpulan siswa…</p></div></div>`;
+  }
+  if (!state.reviewData) {
+    const message = state.reviewError || "Data pengumpulan belum tersedia.";
+    return `<div class="panel review-empty"><div><span class="ms ms-lg">cloud_off</span><p>${escapeOverviewText(message)}</p><a class="btn btn-primary btn-sm" href="/login?next=%2F">Masuk sebagai guru</a></div></div>`;
+  }
+
+  const data = state.reviewData;
+  const students = data.students || [];
+  const submitted = students.filter((student) => student.submissionId);
+  const needsGrading = submitted.filter((student) => student.status !== "GRADED");
+  const graded = submitted.filter((student) => student.status === "GRADED");
+  const missing = students.filter((student) => !student.submissionId);
+  const filtered = state.reviewFilter === "pending" ? needsGrading
+    : state.reviewFilter === "graded" ? graded
+      : state.reviewFilter === "missing" ? missing : students;
+  const selected = students.find((student) => String(student.studentId) === String(state.reviewStudentId));
+  const detail = state.reviewDetail && selected && String(state.reviewDetail.id) === String(selected.submissionId)
+    ? state.reviewDetail : null;
+  const initials = (name) => String(name || "S").split(/\s+/).slice(0, 2).map((part) => part[0] || "").join("").toUpperCase();
+  const statusLabel = (student) => !student.submissionId ? "Belum kumpul" : student.status === "GRADED" ? "Dinilai" : "Perlu dinilai";
+  const assignment = data.assignment || {};
+
+  return `
+    <div class="panel" style="margin-bottom:12px;">
+      <button type="button" class="btn btn-ghost btn-sm review-back" data-review-back><span class="ms ms-sm">arrow_back</span><span>Kembali ke daftar tugas</span></button>
+      <h2 style="font-size:18px;color:var(--navy-900);">${escapeOverviewText(assignment.title || "Tugas")}</h2>
+      <p class="panel-sub">Tenggat ${reviewDate(assignment.deadline)} · ${students.length} siswa terdaftar</p>
+      ${assignment.instruction ? `<p style="margin-top:10px;color:#475569;font-size:12px;white-space:pre-wrap;">${escapeOverviewText(assignment.instruction)}</p>` : ""}
+    </div>
+    <div class="grading-layout">
+      <aside class="panel review-panel">
+        <h2>Daftar siswa</h2>
+        <div class="review-filter" aria-label="Filter pengumpulan">
+          <button type="button" class="${state.reviewFilter === "all" ? "active" : ""}" data-review-filter="all">Semua ${students.length}</button>
+          <button type="button" class="${state.reviewFilter === "pending" ? "active" : ""}" data-review-filter="pending">Perlu dinilai ${needsGrading.length}</button>
+          <button type="button" class="${state.reviewFilter === "graded" ? "active" : ""}" data-review-filter="graded">Selesai ${graded.length}</button>
+          <button type="button" class="${state.reviewFilter === "missing" ? "active" : ""}" data-review-filter="missing">Belum kumpul ${missing.length}</button>
+        </div>
+        <div class="review-roster-list">
+          ${filtered.map((student) => `
+            <button type="button" class="review-student ${selected && String(selected.studentId) === String(student.studentId) ? "selected" : ""}" data-review-student="${escapeOverviewText(student.studentId)}" aria-pressed="${selected && String(selected.studentId) === String(student.studentId)}">
+              <span class="review-avatar">${escapeOverviewText(initials(student.studentName))}</span>
+              <span class="review-student-copy"><strong>${escapeOverviewText(student.studentName)}</strong><small>${escapeOverviewText(student.studentNis || "")}</small></span>
+              <span class="review-state ${!student.submissionId ? "missing" : student.status === "GRADED" ? "graded" : "submitted"}">${statusLabel(student)}</span>
+            </button>`).join("") || `<div class="empty-state">Tidak ada siswa pada filter ini.</div>`}
+        </div>
+      </aside>
+
+      <section class="panel review-panel review-content" aria-label="Jawaban siswa">
+        ${!selected ? `<div class="review-empty">Pilih siswa untuk melihat pengumpulan.</div>`
+          : !selected.submissionId ? `<div class="review-empty"><div><span class="ms ms-lg">schedule</span><p>${escapeOverviewText(selected.studentName)} belum menyerahkan tugas.</p></div></div>`
+            : !detail ? `<div class="review-empty">Memuat jawaban siswa…</div>`
+              : `<div><div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px;"><div><h2>${escapeOverviewText(detail.studentName)}</h2><p class="review-muted">NIS ${escapeOverviewText(detail.studentNis)} · Diserahkan ${reviewDate(detail.submittedAt)}</p></div><span class="badge ${typeof detail.score === "number" ? "b-green" : "b-orange"}">${typeof detail.score === "number" ? "Sudah dinilai" : "Perlu dinilai"}</span></div>
+                ${detail.answerText || detail.note ? `<div class="review-answer">${escapeOverviewText(detail.answerText || detail.note)}</div>` : `<div class="review-answer">Siswa tidak menambahkan catatan jawaban.</div>`}
+                ${reviewSafeUrl(detail.link) ? `<a class="review-link" href="${escapeOverviewText(reviewSafeUrl(detail.link))}" target="_blank" rel="noopener noreferrer"><span class="ms ms-sm">open_in_new</span><span>Buka tautan hasil tugas</span></a>` : ""}
+                ${(detail.files || []).map((file) => {
+                  const url = reviewSafeUrl(file.url);
+                  if (!url) return "";
+                  const imagePreview = String(file.mimeType || "").startsWith("image/") ? `<img src="${escapeOverviewText(url)}" alt="" />` : `<span class="ms ms-lg">attach_file</span>`;
+                  return `<a class="review-file" href="${escapeOverviewText(url)}" target="_blank" rel="noopener noreferrer">${imagePreview}<span>${escapeOverviewText(file.fileName)}<small style="display:block;color:var(--text-muted);font-weight:500;">${(Number(file.compressedSize || 0) / 1024).toFixed(0)} KB</small></span></a>`;
+                }).join("")}
+              </div>`}
+      </section>
+
+      <aside class="panel review-panel grade-panel">
+        <h2>Penilaian</h2>
+        ${selected && selected.submissionId && detail ? (typeof detail.score === "number"
+          ? `<div class="grade-result">Nilai tersimpan: ${detail.score} / 100</div>` : "") : ""}
+        ${selected && selected.submissionId && detail ? `
+          <form class="grade-form" onsubmit="saveSubmissionGrade(event)">
+            <div class="field"><label for="reviewScore">Nilai (0–100)</label><input id="reviewScore" type="number" min="0" max="100" step="0.01" value="${typeof detail.score === "number" ? detail.score : ""}" required /></div>
+            <div class="field"><label for="reviewFeedback">Komentar pribadi</label><textarea id="reviewFeedback" maxlength="2000" placeholder="Tulis masukan untuk siswa ini">${escapeOverviewText(detail.feedback || "")}</textarea><small class="review-muted">Hanya terlihat oleh siswa ini.</small></div>
+            <button class="btn btn-primary" type="submit"><span class="ms ms-sm">send</span><span>${typeof detail.score === "number" ? "Perbarui dan kembalikan" : "Simpan nilai dan kembalikan"}</span></button>
+          </form>` : `<p class="review-muted">Nilai dan umpan balik tersedia setelah siswa mengumpulkan tugas.</p>`}
+      </aside>
+    </div>`;
+}
+
+async function openAssignmentReview(assignmentId) {
+  state.reviewAssignmentId = assignmentId;
+  state.reviewData = null;
+  state.reviewDetail = null;
+  state.reviewStudentId = null;
+  state.reviewFilter = "all";
+  state.reviewError = "";
+  state.reviewLoading = true;
+  renderCurrentTab();
+  try {
+    const response = await fetch(`/api/guru/submissions?assignmentId=${encodeURIComponent(assignmentId)}`, { cache: "no-store" });
+    const body = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(body.error || "Gagal memuat pengumpulan");
+    if (String(state.reviewAssignmentId) !== String(assignmentId)) return;
+    state.reviewData = body;
+    const first = (body.students || []).find((student) => student.submissionId) || (body.students || [])[0];
+    state.reviewStudentId = first ? first.studentId : null;
+    state.reviewLoading = false;
+    if (first && first.submissionId) await loadSubmissionReview(first.submissionId, first.studentId);
+    else renderCurrentTab();
+  } catch (error) {
+    state.reviewLoading = false;
+    state.reviewError = error instanceof Error ? error.message : "Gagal memuat pengumpulan";
+    renderCurrentTab();
+  }
+}
+
+async function loadSubmissionReview(submissionId, studentId) {
+  state.reviewStudentId = studentId;
+  state.reviewDetail = null;
+  renderCurrentTab();
+  try {
+    const response = await fetch(`/api/guru/submissions?submissionId=${encodeURIComponent(submissionId)}`, { cache: "no-store" });
+    const body = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(body.error || "Gagal membuka jawaban siswa");
+    if (String(state.reviewStudentId) !== String(studentId)) return;
+    state.reviewDetail = body.submission;
+  } catch (error) {
+    state.reviewError = error instanceof Error ? error.message : "Gagal membuka jawaban siswa";
+    showToast(state.reviewError, "error");
+  }
+  renderCurrentTab();
+}
+
+function setReviewFilter(filter) {
+  state.reviewFilter = filter;
+  renderCurrentTab();
+}
+
+async function saveSubmissionGrade(event) {
+  event.preventDefault();
+  if (!state.reviewDetail) return;
+  const score = Number(document.getElementById("reviewScore").value);
+  const feedback = document.getElementById("reviewFeedback").value.trim();
+  if (!Number.isFinite(score) || score < 0 || score > 100) {
+    showToast("Nilai harus berada pada rentang 0–100.", "error");
+    return;
+  }
+  try {
+    const response = await fetch("/api/guru/submissions", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ action: "grade", submissionId: state.reviewDetail.id, score, feedback }),
+    });
+    const body = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(body.error || "Nilai gagal disimpan");
+    state.reviewDetail = { ...state.reviewDetail, score: body.result.score, feedback, gradedAt: body.result.gradedAt };
+    state.reviewData.students = state.reviewData.students.map((student) => String(student.submissionId) === String(state.reviewDetail.id)
+      ? { ...student, score: body.result.score, feedback, status: "GRADED" }
+      : student);
+    renderCurrentTab();
+    showToast("Nilai dan umpan balik tersimpan di Convex.");
+  } catch (error) {
+    showToast(error instanceof Error ? error.message : "Nilai gagal disimpan", "error");
+  }
 }
 
 async function handleAddAssignment(e) {
@@ -842,10 +1037,20 @@ function renderCurrentTab() {
     return;
   }
 
-  const stats = computeClassStats(cls);
+  const showingReview = state.activeTab === "assignments" && Boolean(state.reviewAssignmentId);
+  const tabNames = { materials: "Struktur materi", students: "Siswa", assignments: showingReview ? "Periksa pengumpulan" : "Tugas kelas", grades: "Laporan nilai" };
+  const classTabs = state.activeTab === "overview" ? "" : `
+    <nav class="class-tabs" aria-label="Bagian kelas" role="tablist">
+      <button class="class-tab ${state.activeTab === "materials" ? "active" : ""}" data-tab="materials" role="tab" aria-selected="${state.activeTab === "materials"}" onclick="switchTab('materials')">Struktur materi</button>
+      <button class="class-tab ${state.activeTab === "students" ? "active" : ""}" data-tab="students" role="tab" aria-selected="${state.activeTab === "students"}" onclick="switchTab('students')">Siswa</button>
+      <button class="class-tab ${state.activeTab === "assignments" ? "active" : ""}" data-tab="assignments" role="tab" aria-selected="${state.activeTab === "assignments"}" onclick="switchTab('assignments')">Tugas</button>
+      <button class="class-tab ${state.activeTab === "grades" ? "active" : ""}" data-tab="grades" role="tab" aria-selected="${state.activeTab === "grades"}" onclick="switchTab('grades')">Nilai</button>
+    </nav>
+    <header class="teacher-page-heading"><div><h1>${tabNames[state.activeTab]}</h1><p>${escapeOverviewText(cls.name)} · ${escapeOverviewText(cls.subject)} · ${cls.students.filter((student) => student.active).length} siswa</p></div>${state.activeTab === "assignments" && !showingReview ? `<button class="btn btn-primary" onclick="document.querySelector('.assignment-create').open=true;document.querySelector('.assignment-create').scrollIntoView({behavior:'smooth',block:'start'})"><span class="ms ms-sm">add</span><span>Buat tugas</span></button>` : ""}</header>
+  `;
   let html = "";
   if (state.activeTab === "overview") {
-    html = renderOverview(cls, stats);
+    html = renderOverview();
   } else if (state.activeTab === "grades") {
     html = renderGrades(cls, query);
   } else if (state.activeTab === "students") {
@@ -853,10 +1058,41 @@ function renderCurrentTab() {
   } else if (state.activeTab === "materials") {
     html = renderMaterials(cls);
   } else if (state.activeTab === "assignments") {
-    html = renderAssignments(cls);
+    html = showingReview ? renderAssignmentReview() : renderAssignments(cls);
   }
 
-  main.innerHTML = `<div class="tab-animate">${html}</div>`;
+  main.innerHTML = `<div class="tab-animate">${classTabs}${html}</div>`;
+  main.querySelectorAll("[data-open-class]").forEach((card) => {
+    card.addEventListener("click", () => {
+      changeActiveClass(card.getAttribute("data-open-class"));
+      switchTab("materials");
+    });
+  });
+  main.querySelectorAll("[data-review-assignment]").forEach((button) => {
+    button.addEventListener("click", () => openAssignmentReview(button.getAttribute("data-review-assignment")));
+  });
+  const reviewBack = main.querySelector("[data-review-back]");
+  if (reviewBack) reviewBack.addEventListener("click", () => {
+    state.reviewAssignmentId = null;
+    state.reviewData = null;
+    state.reviewDetail = null;
+    renderCurrentTab();
+  });
+  main.querySelectorAll("[data-review-student]").forEach((button) => {
+    button.addEventListener("click", () => {
+      const row = (state.reviewData?.students || []).find((student) => String(student.studentId) === String(button.getAttribute("data-review-student")));
+      if (!row) return;
+      if (row.submissionId) loadSubmissionReview(row.submissionId, row.studentId);
+      else {
+        state.reviewStudentId = row.studentId;
+        state.reviewDetail = null;
+        renderCurrentTab();
+      }
+    });
+  });
+  main.querySelectorAll("[data-review-filter]").forEach((button) => {
+    button.addEventListener("click", () => setReviewFilter(button.getAttribute("data-review-filter")));
+  });
 }
 
 // Muat data awal dari database.

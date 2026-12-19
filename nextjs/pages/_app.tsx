@@ -2,6 +2,7 @@ import type { AppProps } from "next/app";
 import Head from "next/head";
 import "../css/globals.css";
 import "../css/sifora-lms.css";
+import "../css/sinbar-ui.css";
 
 export default function App({
   Component,

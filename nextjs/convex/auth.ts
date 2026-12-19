@@ -3,9 +3,11 @@ import { mutation, query } from "./_generated/server";
 import {
   AppError,
   SESSION_TTL_MS,
+  assertRole,
   findActorByToken,
   requireActor,
 } from "./lib/auth";
+import { DUMMY_PASSWORD_HASH, hashPassword, verifyPassword } from "./lib/password";
 
 function normalizeIdentifier(value: string) {
   return value.trim().toLowerCase();
@@ -15,35 +17,6 @@ function randomToken() {
   const bytes = new Uint8Array(32);
   crypto.getRandomValues(bytes);
   return Array.from(bytes, (byte) => byte.toString(16).padStart(2, "0")).join("");
-}
-
-function hex(buffer: ArrayBuffer) {
-  return Array.from(new Uint8Array(buffer))
-    .map((byte) => byte.toString(16).padStart(2, "0"))
-    .join("");
-}
-
-/** Constant-time-ish compare untuk hash hex. */
-function safeEqual(a: string, b: string) {
-  if (a.length !== b.length) return false;
-  let diff = 0;
-  for (let i = 0; i < a.length; i++) diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
-  return diff === 0;
-}
-
-/**
- * Mendukung hash baru `sha256:<hex>` dan password lama (plaintext demo).
- * Password lama perlu dirotasi sebelum production; lihat catatan deployment.
- */
-async function verifyPassword(stored: string, input: string) {
-  if (stored.startsWith("sha256:")) {
-    const digest = await crypto.subtle.digest(
-      "SHA-256",
-      new TextEncoder().encode(input),
-    );
-    return safeEqual(stored.slice("sha256:".length), hex(digest));
-  }
-  return safeEqual(stored, input);
 }
 
 function publicUser(user: {
@@ -99,12 +72,18 @@ export const login = mutation({
     }
 
     // Tetap jalankan verifikasi hash agar timing tidak membocorkan akun.
-    const valid = user
-      ? await verifyPassword(user.passwordHash, args.password)
-      : await verifyPassword("sha256:0000", args.password);
+    const verified = await verifyPassword(user?.passwordHash || DUMMY_PASSWORD_HASH, args.password);
 
-    if (!user || !valid || !user.isActive) {
+    if (!verified.valid) {
+      // Keep invalid legacy credentials close to the PBKDF2 timing of real accounts.
+      if (verified.needsRehash) await verifyPassword(DUMMY_PASSWORD_HASH, args.password);
+    }
+    if (!user || !verified.valid || !user.isActive) {
       throw new AppError("UNAUTHORIZED", "Kredensial tidak cocok");
+    }
+
+    if (verified.needsRehash) {
+      await ctx.db.patch("users", user._id, { passwordHash: await hashPassword(args.password), updatedAt: Date.now() });
     }
 
     const now = Date.now();
@@ -150,6 +129,30 @@ export const logout = mutation({
       .first();
     if (session) await ctx.db.delete("sessions", session._id);
     return { ok: true };
+  },
+});
+
+/** One-time admin-only migration for legacy plaintext password records. */
+export const migrateLegacyPasswords = mutation({
+  args: { token: v.string(), cursor: v.optional(v.union(v.string(), v.null())) },
+  handler: async (ctx, args) => {
+    const actor = await requireActor(ctx, args.token);
+    assertRole(actor, ["SUPER_ADMIN"]);
+    const page = await ctx.db.query("users").order("asc").paginate({
+      cursor: args.cursor ?? null,
+      numItems: 5,
+    });
+    let migrated = 0;
+    for (const user of page.page) {
+      if (user.passwordHash.startsWith("pbkdf2-sha256$")) continue;
+      if (user.passwordHash.startsWith("sha256:")) continue;
+      await ctx.db.patch("users", user._id, {
+        passwordHash: await hashPassword(user.passwordHash),
+        updatedAt: Date.now(),
+      });
+      migrated++;
+    }
+    return { migrated, continueCursor: page.continueCursor, isDone: page.isDone };
   },
 });
 

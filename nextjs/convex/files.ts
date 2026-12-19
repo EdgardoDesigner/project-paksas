@@ -25,6 +25,8 @@ const MAX_DOCUMENT_SIZE = envNumber("MAX_DOCUMENT_SIZE_MB", 25) * MB;
 
 const IMAGE_MIME = new Set(["image/jpeg", "image/png", "image/webp"]);
 const DOCUMENT_MIME = new Set([
+  "application/zip",
+  "application/x-zip-compressed",
   "application/pdf",
   "text/plain",
   "application/msword",
@@ -37,6 +39,7 @@ const DOCUMENT_MIME = new Set([
 
 const IMAGE_EXTENSIONS = new Set(["jpg", "jpeg", "png", "webp"]);
 const DOCUMENT_EXTENSIONS = new Set([
+  "zip",
   "pdf",
   "txt",
   "doc",
@@ -105,7 +108,7 @@ function validateFile(input: {
 
   throw new AppError(
     "INVALID",
-    "Tipe file tidak diizinkan. Gunakan gambar JPG/PNG/WebP atau dokumen PDF/DOC/XLS/PPT/TXT.",
+    "Tipe file tidak diizinkan. Gunakan gambar JPG/PNG/WebP atau dokumen ZIP/PDF/DOC/XLS/PPT/TXT.",
   );
 }
 

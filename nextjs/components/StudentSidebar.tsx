@@ -1,54 +1,99 @@
 import { useEffect, useState } from "react";
+import Link from "next/link";
+import SbIcon from "./SbIcon";
 
 const items = [
-  { id: "materi", label: "Materi", icon: "menu_book" },
-  { id: "tugas", label: "Tugas", icon: "assignment" },
-  { id: "quiz", label: "Nilai & Kuis", icon: "grade" },
+  { id: "materi", label: "Materi", icon: "book" },
+  { id: "tugas", label: "Tugas", icon: "task" },
+  { id: "quiz", label: "Nilai & Kuis", icon: "chart" },
 ] as const;
+
+type Section = (typeof items)[number]["id"];
 
 export default function StudentSidebar({
   active,
   onNavigate,
 }: {
-  active: "materi" | "tugas" | "quiz";
-  onNavigate: (id: "materi" | "tugas" | "quiz") => void;
+  active: Section;
+  onNavigate: (id: Section) => void;
 }) {
   const [collapsed, setCollapsed] = useState(false);
-  const [mobileOpen, setMobileOpen] = useState(false);
 
   useEffect(() => {
-    setCollapsed(localStorage.getItem("sinbar_student_sidebar") === "collapsed");
+    try {
+      setCollapsed(localStorage.getItem("sinbar_student_sidebar") === "collapsed");
+    } catch {
+      setCollapsed(false);
+    }
   }, []);
 
   function toggleCollapsed() {
     setCollapsed((previous) => {
       const next = !previous;
-      localStorage.setItem("sinbar_student_sidebar", next ? "collapsed" : "expanded");
+      try {
+        localStorage.setItem("sinbar_student_sidebar", next ? "collapsed" : "expanded");
+      } catch {
+        // Navigasi tetap berfungsi bila penyimpanan browser tidak tersedia.
+      }
       return next;
     });
   }
 
   return (
-    <div className={`student-sidebar-wrap${collapsed ? " is-collapsed" : ""}${mobileOpen ? " mobile-open" : ""}`}>
-      <button type="button" className="student-mobile-menu" aria-expanded={mobileOpen} onClick={() => setMobileOpen((open) => !open)}>
-        <span className="ms">{mobileOpen ? "close" : "menu"}</span>
-        <span>{mobileOpen ? "Tutup navigasi" : "Navigasi kelas"}</span>
-      </button>
-      <nav className="student-sidebar" aria-label="Navigasi siswa">
-        <div className="student-sidebar-heading">
-          <p className="student-sidebar-label">RUANG BELAJAR</p>
-          <button type="button" className="student-sidebar-collapse" title={collapsed ? "Perluas sidebar" : "Ciutkan sidebar"} aria-label={collapsed ? "Perluas sidebar" : "Ciutkan sidebar"} onClick={toggleCollapsed}>
-            <span className="ms">{collapsed ? "left_panel_open" : "left_panel_close"}</span>
-          </button>
+    <div className={`sb-nav${collapsed ? " is-collapsed" : ""}`}>
+      <nav className="sb-nav-rail" aria-label="Ruang belajar">
+        <p className="sb-nav-heading">RUANG BELAJAR</p>
+        <div className="sb-nav-items">
+          {items.map((item) => (
+            <button
+              key={item.id}
+              type="button"
+              className={`sb-nav-item${active === item.id ? " is-active" : ""}`}
+              aria-current={active === item.id ? "page" : undefined}
+              aria-label={item.label}
+              title={collapsed ? item.label : undefined}
+              onClick={() => onNavigate(item.id)}
+            >
+              <SbIcon name={item.icon} />
+              <span>{item.label}</span>
+            </button>
+          ))}
         </div>
+        <div className="sb-nav-spacer" />
+        <Link className="sb-nav-item sb-nav-profile" href="/profil" aria-label="Profil" title={collapsed ? "Profil" : undefined}>
+          <SbIcon name="user" />
+          <span>Profil</span>
+        </Link>
+        <button
+          type="button"
+          className="sb-nav-collapse"
+          aria-expanded={!collapsed}
+          aria-label={collapsed ? "Buka menu" : "Ciutkan menu"}
+          title={collapsed ? "Buka menu" : "Ciutkan menu"}
+          onClick={toggleCollapsed}
+        >
+          <SbIcon name="back" className={collapsed ? "is-open" : "is-closed"} />
+          <span>{collapsed ? "Buka menu" : "Ciutkan menu"}</span>
+        </button>
+      </nav>
+
+      <nav className="sb-nav-bottom" aria-label="Navigasi siswa">
         {items.map((item) => (
-          <button key={item.id} type="button" className={`student-sidebar-item${active === item.id ? " active" : ""}`} aria-current={active === item.id ? "page" : undefined} title={collapsed ? item.label : undefined} onClick={() => { onNavigate(item.id); setMobileOpen(false); }}>
-            <span className="ms">{item.icon}</span><span className="student-sidebar-item-label">{item.label}</span>
+          <button
+            key={item.id}
+            type="button"
+            className={`sb-nav-bottom-item${active === item.id ? " is-active" : ""}`}
+            aria-current={active === item.id ? "page" : undefined}
+            onClick={() => onNavigate(item.id)}
+          >
+            <SbIcon name={item.icon} />
+            <span>{item.label}</span>
           </button>
         ))}
-        <a className="student-sidebar-item student-sidebar-profile" href="/profil" title={collapsed ? "Profil" : undefined}>
-          <span className="ms">account_circle</span><span className="student-sidebar-item-label">Profil</span>
-        </a>
+        <Link className="sb-nav-bottom-item" href="/profil" aria-label="Profil">
+          <SbIcon name="user" />
+          <span>Profil</span>
+        </Link>
       </nav>
     </div>
   );

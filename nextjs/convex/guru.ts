@@ -1,5 +1,7 @@
 import { v } from "convex/values";
 import { mutation, query, type MutationCtx, type QueryCtx } from "./_generated/server";
+import { assertRole, requireActor, requireClassManageAccess } from "./lib/auth";
+import { hashPassword } from "./lib/password";
 
 // ---------------------------------------------------------------------------
 // Helper
@@ -13,22 +15,10 @@ function extractYouTubeId(url?: string | null) {
   return m ? m[1] : undefined;
 }
 
-async function getDemoTeacher(ctx: QueryCtx | MutationCtx) {
-  const teacher = await ctx.db
-    .query("users")
-    .withIndex("by_role", (q) => q.eq("role", "GURU"))
-    .first();
-  if (!teacher) throw new Error("Belum ada user GURU di database");
+async function requireTeacher(ctx: QueryCtx | MutationCtx, token: string) {
+  const teacher = await requireActor(ctx, token);
+  assertRole(teacher, ["GURU"]);
   return teacher;
-}
-
-async function getDemoStudent(ctx: QueryCtx | MutationCtx) {
-  const student = await ctx.db
-    .query("users")
-    .withIndex("by_role", (q) => q.eq("role", "SISWA"))
-    .first();
-  if (!student) throw new Error("Belum ada user SISWA di database");
-  return student;
 }
 
 function sortByOrder<T extends { orderIndex: number; _creationTime: number }>(rows: T[]) {
@@ -42,9 +32,10 @@ function sortByOrder<T extends { orderIndex: number; _creationTime: number }>(ro
 // ---------------------------------------------------------------------------
 
 export const bootstrap = query({
-  args: {},
-  handler: async (ctx) => {
-    const classes = await ctx.db.query("classes").order("asc").collect();
+  args: { token: v.string() },
+  handler: async (ctx, args) => {
+    const teacher = await requireTeacher(ctx, args.token);
+    const classes = await ctx.db.query("classes").withIndex("by_teacherId", (q) => q.eq("teacherId", teacher._id)).order("asc").collect();
     const result: any[] = [];
 
     for (const c of classes) {
@@ -107,12 +98,13 @@ export const bootstrap = query({
             q.eq("assignmentId", a._id),
           )
           .collect();
+        const activeSubmissions = submissions.filter((submission) => !submission.isDeleted);
         assignments.push({
           id: a._id,
           title: a.title,
           instruction: a.instruction ?? "",
           deadline: new Date(a.deadline).toISOString().slice(0, 10),
-          submitted: submissions.length,
+          submitted: activeSubmissions.length,
           status: a.status === "PUBLISHED" ? "Published" : a.status,
         });
       }
@@ -138,12 +130,13 @@ export const bootstrap = query({
 
 export const createClass = mutation({
   args: {
+    token: v.string(),
     name: v.string(),
     subject: v.string(),
     term: v.optional(v.string()),
   },
   handler: async (ctx, input) => {
-    const teacher = await getDemoTeacher(ctx);
+    const teacher = await requireTeacher(ctx, input.token);
     const now = Date.now();
     const classId = await ctx.db.insert("classes", {
       teacherId: teacher._id,
@@ -154,28 +147,20 @@ export const createClass = mutation({
       updatedAt: now,
     });
 
-    // Demo: siswa utama otomatis didaftarkan agar kelas baru langsung terlihat.
-    const student = await getDemoStudent(ctx);
-    await ctx.db.insert("enrollments", {
-      classId,
-      studentId: student._id,
-      status: "ACTIVE",
-      joinedAt: now,
-    });
-
     return { id: classId };
   },
 });
 
 export const addStudent = mutation({
   args: {
+    token: v.string(),
     classId: v.id("classes"),
     name: v.string(),
     nis: v.optional(v.string()),
   },
   handler: async (ctx, input) => {
-    const cls = await ctx.db.get("classes", input.classId);
-    if (!cls) throw new Error("Kelas tidak ditemukan");
+    const teacher = await requireTeacher(ctx, input.token);
+    await requireClassManageAccess(ctx, teacher, input.classId);
 
     let nis = (input.nis || "").trim();
     if (!nis) {
@@ -196,12 +181,14 @@ export const addStudent = mutation({
       .first();
 
     const now = Date.now();
+    let initialPassword: string | undefined;
     if (!student) {
+      initialPassword = Array.from(crypto.getRandomValues(new Uint8Array(20)), (byte) => byte.toString(16).padStart(2, "0")).join("");
       const studentId = await ctx.db.insert("users", {
         role: "SISWA",
         identifier: nis,
         email: `${nis}@sinbar.local`,
-        passwordHash: "demo",
+        passwordHash: await hashPassword(initialPassword),
         fullName: input.name,
         isActive: true,
         createdAt: now,
@@ -226,21 +213,23 @@ export const addStudent = mutation({
       });
     }
 
-    return { id: studentId, nis };
+    return { id: studentId, nis, ...(initialPassword ? { initialPassword } : {}) };
   },
 });
 
 export const addStudentsBulk = mutation({
   args: {
+    token: v.string(),
     classId: v.id("classes"),
     names: v.array(v.string()),
   },
   handler: async (ctx, input) => {
-    const cls = await ctx.db.get("classes", input.classId);
-    if (!cls) throw new Error("Kelas tidak ditemukan");
+    const teacher = await requireTeacher(ctx, input.token);
+    await requireClassManageAccess(ctx, teacher, input.classId);
 
     const now = Date.now();
     let added = 0;
+    const credentials: { nis: string; initialPassword: string }[] = [];
     for (const raw of input.names) {
       const name = raw.trim();
       if (!name) continue;
@@ -257,16 +246,18 @@ export const addStudentsBulk = mutation({
         );
       } while (exists);
 
+      const initialPassword = Array.from(crypto.getRandomValues(new Uint8Array(20)), (byte) => byte.toString(16).padStart(2, "0")).join("");
       const studentId = await ctx.db.insert("users", {
         role: "SISWA",
         identifier: nis,
         email: `${nis}@sinbar.local`,
-        passwordHash: "demo",
+        passwordHash: await hashPassword(initialPassword),
         fullName: name,
         isActive: true,
         createdAt: now,
         updatedAt: now,
       });
+      credentials.push({ nis, initialPassword });
       await ctx.db.insert("enrollments", {
         classId: input.classId,
         studentId,
@@ -276,16 +267,19 @@ export const addStudentsBulk = mutation({
       added++;
     }
 
-    return { added };
+    return { added, credentials };
   },
 });
 
 export const toggleStudent = mutation({
   args: {
+    token: v.string(),
     classId: v.id("classes"),
     studentId: v.id("users"),
   },
   handler: async (ctx, input) => {
+    const teacher = await requireTeacher(ctx, input.token);
+    await requireClassManageAccess(ctx, teacher, input.classId);
     const enrollment = await ctx.db
       .query("enrollments")
       .withIndex("by_classId_and_studentId", (q) =>
@@ -303,6 +297,7 @@ export const toggleStudent = mutation({
 
 export const addMaterial = mutation({
   args: {
+    token: v.string(),
     classId: v.id("classes"),
     title: v.string(),
     description: v.string(),
@@ -310,9 +305,8 @@ export const addMaterial = mutation({
     youtubeUrl: v.optional(v.string()),
   },
   handler: async (ctx, input) => {
-    const cls = await ctx.db.get("classes", input.classId);
-    if (!cls) throw new Error("Kelas tidak ditemukan");
-    const teacher = await getDemoTeacher(ctx);
+    const teacher = await requireTeacher(ctx, input.token);
+    await requireClassManageAccess(ctx, teacher, input.classId);
     const now = Date.now();
 
     const id = await ctx.db.insert("materials", {
@@ -333,8 +327,12 @@ export const addMaterial = mutation({
 });
 
 export const deleteMaterial = mutation({
-  args: { materialId: v.id("materials") },
+  args: { token: v.string(), materialId: v.id("materials") },
   handler: async (ctx, input) => {
+    const teacher = await requireTeacher(ctx, input.token);
+    const material = await ctx.db.get("materials", input.materialId);
+    if (!material) throw new Error("Materi tidak ditemukan");
+    await requireClassManageAccess(ctx, teacher, material.classId);
     const notes = await ctx.db
       .query("materialProgressNotes")
       .withIndex("by_materialId_and_studentId", (q) =>
@@ -351,15 +349,15 @@ export const deleteMaterial = mutation({
 
 export const addAssignment = mutation({
   args: {
+    token: v.string(),
     classId: v.id("classes"),
     title: v.string(),
     instruction: v.optional(v.string()),
     deadline: v.optional(v.number()),
   },
   handler: async (ctx, input) => {
-    const cls = await ctx.db.get("classes", input.classId);
-    if (!cls) throw new Error("Kelas tidak ditemukan");
-    const teacher = await getDemoTeacher(ctx);
+    const teacher = await requireTeacher(ctx, input.token);
+    await requireClassManageAccess(ctx, teacher, input.classId);
     const now = Date.now();
 
     const id = await ctx.db.insert("assignments", {
@@ -379,6 +377,7 @@ export const addAssignment = mutation({
 
 export const saveGrades = mutation({
   args: {
+    token: v.string(),
     classId: v.id("classes"),
     updates: v.array(
       v.object({
@@ -389,7 +388,8 @@ export const saveGrades = mutation({
     ),
   },
   handler: async (ctx, input) => {
-    const teacher = await getDemoTeacher(ctx);
+    const teacher = await requireTeacher(ctx, input.token);
+    await requireClassManageAccess(ctx, teacher, input.classId);
     const now = Date.now();
 
     for (const u of input.updates) {

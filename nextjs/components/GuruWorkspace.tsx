@@ -317,7 +317,7 @@ export default function GuruWorkspace() {
       <Topbar
         theme={theme}
         onToggleTheme={toggleTheme}
-        roleLabel="Mode Guru"
+        roleLabel="Guru SINBAR"
       />
 
       <section className="hero">

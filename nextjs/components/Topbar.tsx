@@ -40,9 +40,10 @@ export default function Topbar({
     .map((w) => w[0].toUpperCase())
     .join("");
 
-  function handleLogout() {
+  async function handleLogout() {
+    await fetch("/api/auth/logout", { method: "POST" }).catch(() => undefined);
     clearSession();
-    router.push("/");
+    router.push("/login");
   }
 
   return (

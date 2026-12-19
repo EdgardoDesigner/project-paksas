@@ -348,10 +348,6 @@ export const siswaShellHtml = String.raw`<style>
         <span class="ms ms-sm" style="color:var(--blue-600);">account_circle</span>
         <span id="studentName">Alya Putri</span>
       </span>
-      <a href="/" class="btn btn-soft btn-sm">
-        <span class="ms ms-sm">switch_account</span>
-        <span>Mode Guru</span>
-      </a>
     </div>
   </div>
 </header>

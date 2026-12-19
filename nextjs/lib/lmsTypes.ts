@@ -109,6 +109,7 @@ export interface ClassRoom {
 }
 
 export interface Submission {
+  id?: string;
   link?: string;
   answerText?: string;
   checklistDone?: boolean;
@@ -119,6 +120,7 @@ export interface Submission {
   attachments?: Attachment[];
   score?: number | null;
   teacherNote?: string;
+  feedback?: string;
 }
 
 export interface QuizAttemptResult {
