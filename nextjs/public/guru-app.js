@@ -494,6 +494,12 @@ function renderStudents(cls, query) {
         </div>
         <form onsubmit="handleAddSingleStudent(event)">
           <div class="field">
+            <label for="studentTargetClass">Tambahkan ke kelas *</label>
+            <select id="studentTargetClass" onchange="changeActiveClass(this.value); switchTab('students')" required>
+              ${(state.classes || []).map((item) => `<option value="${escapeOverviewText(item.id)}" ${String(item.id) === String(cls.id) ? "selected" : ""}>${escapeOverviewText(item.name)} — ${escapeOverviewText(item.subject)}</option>`).join("")}
+            </select>
+          </div>
+          <div class="field">
             <label>Nama Lengkap Siswa *</label>
             <input type="text" id="singleStudentName" placeholder="Contoh: Raka Aditya" required />
           </div>
@@ -514,6 +520,12 @@ function renderStudents(cls, query) {
           <span>Tambah Massal (Tempel Daftar Nama)</span>
         </div>
         <form onsubmit="handleBulkStudents(event)">
+          <div class="field">
+            <label for="bulkTargetClass">Tambahkan ke kelas *</label>
+            <select id="bulkTargetClass" onchange="changeActiveClass(this.value); switchTab('students')" required>
+              ${(state.classes || []).map((item) => `<option value="${escapeOverviewText(item.id)}" ${String(item.id) === String(cls.id) ? "selected" : ""}>${escapeOverviewText(item.name)} — ${escapeOverviewText(item.subject)}</option>`).join("")}
+            </select>
+          </div>
           <div class="field">
             <label>Satu Nama per Baris</label>
             <textarea id="bulkStudentNames" placeholder="Nadia Putri&#10;Reza Pratama&#10;Sinta Maharani"></textarea>
@@ -787,7 +799,7 @@ function renderAssignments(cls) {
           <div class="field"><label for="assignTitle">Judul *</label><input type="text" id="assignTitle" placeholder="Contoh: Praktik HTML & CSS Card" required /></div>
           <div class="field"><label for="assignDeadline">Tanggal tenggat *</label><input type="date" id="assignDeadline" required /></div>
         </div><div class="field"><label for="assignInstruction">Instruksi</label><textarea id="assignInstruction" placeholder="Jelaskan langkah pengerjaan tugas untuk siswa..."></textarea></div></section>
-        <section class="teacher-editor-section"><h2>Cara siswa mengumpulkan</h2><p class="review-muted">Siswa dapat mengirim tautan hasil tugas atau menulis jawaban langsung di halaman tugas.</p></section>
+        <section class="teacher-editor-section"><h2>Cara siswa mengumpulkan</h2><div class="field"><label for="assignSubmissionType">Format pengumpulan</label><select id="assignSubmissionType"><option value="LINK">Tautan</option><option value="FILE">Berkas</option><option value="TEXT">Jawaban teks</option></select></div><p class="review-muted">Siswa akan melihat format ini sebagai petunjuk saat mengumpulkan tugas.</p></section>
         <section class="teacher-editor-section"><h2>Untuk kelas</h2><div class="teacher-editor-readonly">${escapeOverviewText(cls.name)} · ${escapeOverviewText(cls.subject)} · ${totalStudents} siswa</div></section>
         <div class="teacher-editor-actions"><span class="review-muted">Tugas akan langsung diterbitkan.</span><button type="submit" class="btn btn-primary"><span class="ms ms-sm">add_task</span><span>Tugaskan</span></button></div>
       </form>
@@ -1001,10 +1013,11 @@ async function handleAddAssignment(e) {
   const title = document.getElementById("assignTitle").value.trim();
   const deadline = document.getElementById("assignDeadline").value;
   const instruction = document.getElementById("assignInstruction").value.trim();
+  const submissionType = document.getElementById("assignSubmissionType").value;
   if (!title || !deadline) return;
 
   try {
-    await guruApi("addAssignment", { classId: cls.id, title, deadline, instruction });
+    await guruApi("addAssignment", { classId: cls.id, title, deadline, instruction, submissionType });
     e.target.reset();
     await loadGuruData(cls.id);
     showToast("Tugas baru ditambahkan!");

@@ -3,6 +3,7 @@ import Topbar from "./Topbar";
 import { ClassRoom, Student, useLmsStore, useTheme } from "../lib/lmsTypes";
 
 type AdminUser = { id: string; role: "SUPER_ADMIN" | "GURU" | "SISWA"; identifier: string; email: string; fullName: string; isActive: boolean };
+type AdminClass = { _id: string; name: string; subject: string };
 
 export default function AdminWorkspace() {
   const { theme, toggleTheme } = useTheme();
@@ -18,8 +19,10 @@ export default function AdminWorkspace() {
   const [accountName, setAccountName] = useState("");
   const [accountIdentifier, setAccountIdentifier] = useState("");
   const [accountEmail, setAccountEmail] = useState("");
+  const [accountPassword, setAccountPassword] = useState("");
+  const [accountClassId, setAccountClassId] = useState("");
+  const [adminClasses, setAdminClasses] = useState<AdminClass[]>([]);
   const [accountBusy, setAccountBusy] = useState(false);
-  const [newCredential, setNewCredential] = useState<{ identifier: string; password: string } | null>(null);
   const [collapsed, setCollapsed] = useState(false);
   const [activeNav, setActiveNav] = useState("Ringkasan");
 
@@ -30,7 +33,15 @@ export default function AdminWorkspace() {
     setUsers(payload);
   }
 
-  useEffect(() => { loadUsers().catch((error) => showToast(error.message, "warning")); }, []);
+  async function loadAdminClasses() {
+    const response = await fetch("/api/admin/users?resource=classes");
+    const payload = await response.json();
+    if (!response.ok) throw new Error(payload.error || "Daftar kelas gagal dimuat.");
+    setAdminClasses(payload);
+    if (!accountClassId && payload[0]?._id) setAccountClassId(payload[0]._id);
+  }
+
+  useEffect(() => { Promise.all([loadUsers(), loadAdminClasses()]).catch((error) => showToast(error.message, "warning")); }, []);
 
   const stats = useMemo(() => {
     const totalStudents = db.classes.reduce((acc, c) => acc + c.students.length, 0);
@@ -117,19 +128,17 @@ export default function AdminWorkspace() {
   async function handleCreateAccount(e: React.FormEvent) {
     e.preventDefault();
     setAccountBusy(true);
-    setNewCredential(null);
     try {
       const response = await fetch("/api/admin/users", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ role: accountRole, fullName: accountName, identifier: accountIdentifier, email: accountEmail || undefined }),
+        body: JSON.stringify({ role: accountRole, fullName: accountName, identifier: accountIdentifier, email: accountEmail || undefined, password: accountPassword, classId: accountRole === "SISWA" ? accountClassId : undefined }),
       });
       const payload = await response.json();
       if (!response.ok) throw new Error(payload.error || "Akun gagal dibuat.");
-      setNewCredential({ identifier: payload.user.identifier, password: payload.user.temporaryPassword });
-      setAccountName(""); setAccountIdentifier(""); setAccountEmail("");
+      setAccountName(""); setAccountIdentifier(""); setAccountEmail(""); setAccountPassword("");
       await loadUsers();
-      showToast("Akun berhasil dibuat. Simpan sandi sementara sekarang.");
+      showToast("Akun berhasil dibuat dan langsung tersimpan.");
     } catch (error) {
       showToast(error instanceof Error ? error.message : "Akun gagal dibuat.", "warning");
     } finally {
@@ -192,8 +201,9 @@ export default function AdminWorkspace() {
             <div className="field"><label htmlFor="account-name">Nama lengkap *</label><input id="account-name" value={accountName} onChange={(e) => setAccountName(e.target.value)} minLength={2} maxLength={120} required /></div>
             <div className="field"><label htmlFor="account-identifier">NIS / ID login *</label><input id="account-identifier" value={accountIdentifier} onChange={(e) => setAccountIdentifier(e.target.value)} minLength={3} maxLength={80} required /></div>
             <div className="field"><label htmlFor="account-email">Email (opsional)</label><input id="account-email" type="email" value={accountEmail} onChange={(e) => setAccountEmail(e.target.value)} maxLength={254} placeholder="Otomatis dibuat jika kosong" /></div>
-            <button type="submit" className="btn btn-primary" style={{ width: "100%" }} disabled={accountBusy}>{accountBusy ? "Membuat akun…" : "Buat akun & sandi sementara"}</button>
-            {newCredential && <div className="card-sub" role="status" style={{ marginTop: 12, overflowWrap: "anywhere" }}><strong>Simpan sekarang—sandi hanya ditampilkan sekali.</strong><br />ID: {newCredential.identifier}<br />Sandi sementara: <code>{newCredential.password}</code><br /><button type="button" className="btn btn-sm" onClick={() => navigator.clipboard.writeText(`${newCredential.identifier}\n${newCredential.password}`)}>Salin kredensial</button></div>}
+            <div className="field"><label htmlFor="account-password">Sandi *</label><input id="account-password" type="password" value={accountPassword} onChange={(e) => setAccountPassword(e.target.value)} minLength={12} maxLength={200} placeholder="Minimal 12 karakter" required /></div>
+            {accountRole === "SISWA" && <div className="field"><label htmlFor="account-class">Kelas siswa *</label><select id="account-class" value={accountClassId} onChange={(e) => setAccountClassId(e.target.value)} required><option value="">Pilih kelas</option>{adminClasses.map((item) => <option key={item._id} value={item._id}>{item.name} — {item.subject}</option>)}</select></div>}
+            <button type="submit" className="btn btn-primary" style={{ width: "100%" }} disabled={accountBusy}>{accountBusy ? "Membuat akun…" : "Buat akun"}</button>
           </form>
           <section className="card">
             <div className="card-title" style={{ marginBottom: 10 }}>Akun terbaru</div>

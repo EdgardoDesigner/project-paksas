@@ -354,6 +354,7 @@ export const addAssignment = mutation({
     title: v.string(),
     instruction: v.optional(v.string()),
     deadline: v.optional(v.number()),
+    submissionType: v.optional(v.union(v.literal("LINK"), v.literal("FILE"), v.literal("TEXT"))),
   },
   handler: async (ctx, input) => {
     const teacher = await requireTeacher(ctx, input.token);
@@ -365,7 +366,7 @@ export const addAssignment = mutation({
       createdById: teacher._id,
       title: input.title,
       instruction: input.instruction || input.title,
-      submissionType: "LINK",
+      submissionType: input.submissionType || "LINK",
       deadline: input.deadline || now + 7 * 24 * 60 * 60 * 1000,
       status: "PUBLISHED",
       createdAt: now,

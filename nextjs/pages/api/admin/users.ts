@@ -6,14 +6,15 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
   if (!token) return res.status(401).json({ error: "Silakan masuk sebagai admin." });
   try {
     if (req.method === "GET") {
+      if (req.query.resource === "classes") return res.status(200).json(await convexClient.query(api.admin.listClasses, { token }));
       return res.status(200).json(await convexClient.query(api.admin.listUsers, { token }));
     }
     if (req.method === "POST") {
-      const { role, identifier, fullName, email } = req.body || {};
-      if (!["SUPER_ADMIN", "GURU", "SISWA"].includes(role) || typeof identifier !== "string" || typeof fullName !== "string" || (email !== undefined && typeof email !== "string")) {
-        return res.status(400).json({ error: "Lengkapi peran, nama, dan NIS/ID dengan benar." });
+      const { role, identifier, fullName, email, password, classId } = req.body || {};
+      if (!["SUPER_ADMIN", "GURU", "SISWA"].includes(role) || typeof identifier !== "string" || typeof fullName !== "string" || typeof password !== "string" || (email !== undefined && typeof email !== "string") || (classId !== undefined && typeof classId !== "string")) {
+        return res.status(400).json({ error: "Lengkapi peran, nama, ID, dan sandi dengan benar." });
       }
-      const user = await convexClient.mutation(api.admin.createUser, { token, role, identifier, fullName, email });
+      const user = await convexClient.mutation(api.admin.createUser, { token, role, identifier, fullName, email, password, classId });
       return res.status(201).json({ user });
     }
     res.setHeader("Allow", "GET, POST");

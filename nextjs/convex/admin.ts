@@ -23,6 +23,15 @@ export const listUsers = query({
   },
 });
 
+export const listClasses = query({
+  args: { token: v.string() },
+  handler: async (ctx, args) => {
+    const actor = await requireActor(ctx, args.token);
+    assertRole(actor, ["SUPER_ADMIN"]);
+    return await ctx.db.query("classes").order("asc").take(200);
+  },
+});
+
 export const createUser = mutation({
   args: {
     token: v.string(),
@@ -30,6 +39,8 @@ export const createUser = mutation({
     identifier: v.string(),
     fullName: v.string(),
     email: v.optional(v.string()),
+    password: v.string(),
+    classId: v.optional(v.id("classes")),
   },
   handler: async (ctx, args) => {
     const actor = await requireActor(ctx, args.token);
@@ -41,24 +52,30 @@ export const createUser = mutation({
       throw new Error("Nama atau identitas akun tidak valid.");
     }
     if (email.length > 254 || !email.includes("@")) throw new Error("Format email tidak valid.");
+    if (args.password.length < 12 || args.password.length > 200) throw new Error("Sandi minimal 12 karakter.");
+    if (args.role === "SISWA" && !args.classId) throw new Error("Siswa wajib ditempatkan ke kelas.");
     const duplicateIdentifier = await ctx.db.query("users")
       .withIndex("by_identifier", (q) => q.eq("identifier", identifier)).first();
     const duplicateEmail = await ctx.db.query("users")
       .withIndex("by_email", (q) => q.eq("email", email)).first();
     if (duplicateIdentifier || duplicateEmail) throw new Error("NIS/ID atau email sudah digunakan.");
 
-    const temporaryPassword = Array.from(crypto.getRandomValues(new Uint8Array(18)), (byte) => byte.toString(16).padStart(2, "0")).join("");
     const now = Date.now();
     const id = await ctx.db.insert("users", {
       role: args.role,
       identifier,
       email,
-      passwordHash: await hashPassword(temporaryPassword),
+      passwordHash: await hashPassword(args.password),
       fullName,
       isActive: true,
       createdAt: now,
       updatedAt: now,
     });
-    return { id, role: args.role, identifier, email, fullName, temporaryPassword };
+    if (args.role === "SISWA" && args.classId) {
+      const cls = await ctx.db.get("classes", args.classId);
+      if (!cls) throw new Error("Kelas tidak ditemukan.");
+      await ctx.db.insert("enrollments", { classId: args.classId, studentId: id, status: "ACTIVE", joinedAt: now });
+    }
+    return { id, role: args.role, identifier, email, fullName };
   },
 });
