@@ -482,7 +482,8 @@
 .sb-as-hint { margin: 0; font-size: 13px; line-height: 1.5; color: var(--sb-muted); }
 .sb-as-center { text-align: center; font-size: 12px; }
 .sb-as-menu { border: 1px solid var(--sb-line); border-radius: 12px; background: var(--sb-surface); overflow: hidden; box-shadow: 0 8px 24px rgba(15, 23, 42, 0.12); }
-.sb-as-menu button { width: 100%; min-height: 48px; padding: 0 14px; border: 0; border-top: 1px solid var(--sb-gray-soft); background: transparent; color: var(--sb-ink); font-size: 14px; font-weight: 600; text-align: left; cursor: pointer; }
+.sb-as-menu button { width: 100%; min-height: 48px; padding: 0 14px; border: 0; border-top: 1px solid var(--sb-gray-soft); background: transparent; color: var(--sb-ink); font-size: 14px; font-weight: 600; text-align: left; cursor: pointer; display: flex; align-items: center; gap: 12px; }
+.sb-as-menu button .sb-ico { width: 20px; height: 20px; flex: 0 0 20px; color: var(--sb-primary); }
 .sb-as-menu button:first-child { border-top: 0; }
 .sb-as-menu button:hover { background: var(--sb-surface-2); }
 .sb-as-inline { display: flex; flex-direction: column; gap: 8px; }

@@ -563,7 +563,7 @@ export default function SiswaPage({ authUser }: { authUser: ServerUser }) {
               <StudentMaterialView
                 path={path}
                 selectedId={null}
-                onSelect={(id) => { void router.push(`/siswa/materi/${encodeURIComponent(id)}?kelas=${encodeURIComponent(cls.id)}`); }}
+                onSelect={(id) => { void router.push(`/siswa/materi/${encodeURIComponent(id)}?kelas=${encodeURIComponent(cls.id)}`, undefined, { shallow: true }); }}
                 onComplete={(id) => {
                   setDb((previous) => ({ ...previous, completedSubIds: { ...previous.completedSubIds, [id]: true } }));
                   showToast("Materi ditandai selesai");

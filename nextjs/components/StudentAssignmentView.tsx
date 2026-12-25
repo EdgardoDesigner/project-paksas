@@ -175,9 +175,9 @@ export default function StudentAssignmentView({
               <button type="button" className="sb-btn sb-btn-ghost" aria-expanded={menu} onClick={() => setMenu((m) => !m)}>+ Tambahkan atau buat</button>
               {menu && !linkMode && !textMode && (
                 <div className="sb-as-menu" role="menu">
-                  <button type="button" role="menuitem" onClick={() => fileRef.current?.click()}>Berkas</button>
-                  <button type="button" role="menuitem" onClick={() => setLinkMode(true)}>Tautan</button>
-                  <button type="button" role="menuitem" onClick={() => setTextMode(true)}>Teks jawaban</button>
+                  <button type="button" role="menuitem" onClick={() => fileRef.current?.click()}><SbIcon name="task" /><span>Berkas</span></button>
+                  <button type="button" role="menuitem" onClick={() => setLinkMode(true)}><SbIcon name="forward" /><span>Tautan</span></button>
+                  <button type="button" role="menuitem" onClick={() => setTextMode(true)}><SbIcon name="steps" /><span>Teks jawaban</span></button>
                 </div>
               )}
               <input ref={fileRef} type="file" accept=".zip,.pdf,.txt,.doc,.docx,.ppt,.pptx,.xls,.xlsx,.jpg,.jpeg,.png,.webp" multiple hidden onChange={(e) => { pickFiles(e.target.files); e.target.value = ""; }} />
