@@ -673,7 +673,7 @@ function renderMaterials(cls) {
           <div class="field"><label for="matPhotoFile">Pilih foto dari perangkat</label><input type="file" id="matPhotoFile" accept="image/*" /></div>
           <div class="field"><label for="matYoutube">Sematkan YouTube (opsional)</label><input type="url" id="matYoutube" placeholder="https://www.youtube.com/watch?v=..." /></div>
         </div></section>
-        <div class="teacher-editor-actions"><span class="review-muted">Materi akan langsung diterbitkan untuk kelas ini.</span><button type="submit" class="btn btn-purple"><span class="ms ms-sm">publish</span><span>Terbitkan materi</span></button></div>
+        <div class="teacher-editor-actions"><span class="review-muted">Materi akan langsung diterbitkan untuk kelas ini.</span><button type="submit" class="btn btn-primary"><span class="ms ms-sm">publish</span><span>Terbitkan materi</span></button></div>
       </form>
     </div>
 

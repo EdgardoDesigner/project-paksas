@@ -98,6 +98,8 @@ export const guruShellHtml = String.raw`<style>
    select:hover, input:hover, textarea:hover { border-color: #cbd5e1; }
    select:focus, input:focus, textarea:focus { border-color: var(--blue-600); box-shadow: 0 0 0 3.5px rgba(37, 99, 235, 0.14); }
    textarea { resize: vertical; min-height: 92px; }
+   input[type="file"] { width: 100%; padding: 8px; border: 1px solid var(--border); border-radius: var(--radius-sm); background: #fff; color: var(--text-main); font: inherit; }
+   input[type="file"]::file-selector-button { margin-right: 10px; padding: 7px 10px; border: 0; border-radius: 7px; background: var(--blue-50); color: var(--blue-600); font: inherit; font-weight: 700; cursor: pointer; }
 
    .btn {
      font-family: inherit; font-size: 13px; font-weight: 700; border: none; border-radius: 10px;
@@ -307,7 +309,7 @@ export const guruShellHtml = String.raw`<style>
      .nav-menu { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); }
      .kpi-grid { grid-template-columns: repeat(2, 1fr); }
      .quick-grid, .form-grid-2 { grid-template-columns: 1fr; }
-     .teacher-course-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+     .teacher-course-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
    }
 
    /* Navigasi guru tetap memakai sidebar pada semua ukuran layar. */
@@ -320,7 +322,7 @@ export const guruShellHtml = String.raw`<style>
      .brand-badge { width: 34px; height: 34px; border-radius: 10px; }
      .brand-title { font-size: 14.5px; }
      .brand-sub { display: none; }
-     .topbar-controls { width: 100%; gap: 8px; }
+     .topbar-controls { width: auto; margin-left: auto; gap: 8px; flex-wrap: nowrap; }
      .topbar-controls #classSelector { flex: 1 1 150px; min-width: 0; }
      .topbar-controls .input-group { flex: 1 1 150px; }
      .topbar-controls .input-group input { width: 100% !important; }
