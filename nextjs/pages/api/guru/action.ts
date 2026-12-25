@@ -38,6 +38,9 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
           deadline: payload.deadline ? new Date(`${payload.deadline}T00:00:00Z`).getTime() : undefined,
         });
         break;
+      case "addQuiz":
+        result = await convexClient.mutation(api.guru.addQuiz, { ...payload, token });
+        break;
       case "saveGrades":
         result = await convexClient.mutation(api.guru.saveGrades, { ...payload, token });
         break;

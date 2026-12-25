@@ -136,6 +136,7 @@ export default function SiswaPage({ authUser }: { authUser: ServerUser }) {
           setServerClasses(onlineClasses);
           setDb((previous) => {
             const merged = [...previous.classes];
+            const serverQuizAnswers = { ...previous.quizAnswers };
             let changed = false;
             onlineClasses.forEach((onlineClass: any) => {
               const assignmentRows = (onlineClass.assignments || []).map((assignment: any) => ({
@@ -144,10 +145,19 @@ export default function SiswaPage({ authUser }: { authUser: ServerUser }) {
                 instruction: assignment.instruction || "",
                 deadline: assignment.deadline || "",
               }));
+              const quizRows = (onlineClass.quizzes || []).map((quiz: any) => ({
+                id: quiz.id,
+                title: quiz.title,
+                description: quiz.description || "",
+                questions: (quiz.questions || []).map((question: any) => ({ ...question, question: question.question || question.prompt })),
+              }));
+              (onlineClass.quizzes || []).forEach((quiz: any) => {
+                if (quiz.attempt) serverQuizAnswers[quiz.id] = quiz.attempt;
+              });
               const existingIndex = merged.findIndex((item) => item.name === onlineClass.name && item.subject === onlineClass.subject);
               if (existingIndex >= 0) {
-                if (JSON.stringify(merged[existingIndex].assignments) !== JSON.stringify(assignmentRows)) {
-                  merged[existingIndex] = { ...merged[existingIndex], assignments: assignmentRows };
+                if (JSON.stringify(merged[existingIndex].assignments) !== JSON.stringify(assignmentRows) || JSON.stringify(merged[existingIndex].quizzes) !== JSON.stringify(quizRows)) {
+                  merged[existingIndex] = { ...merged[existingIndex], assignments: assignmentRows, quizzes: quizRows };
                   changed = true;
                 }
               } else {
@@ -158,13 +168,13 @@ export default function SiswaPage({ authUser }: { authUser: ServerUser }) {
                   students: [],
                   chapters: [],
                   assignments: assignmentRows,
-                  quizzes: [],
+                  quizzes: quizRows,
                 });
                 changed = true;
               }
             });
-            if (!changed) return previous;
-            return { ...previous, classes: merged };
+            if (!changed && JSON.stringify(serverQuizAnswers) === JSON.stringify(previous.quizAnswers)) return previous;
+            return { ...previous, classes: merged, quizAnswers: serverQuizAnswers };
           });
         }
       })
@@ -380,9 +390,14 @@ export default function SiswaPage({ authUser }: { authUser: ServerUser }) {
     showToast("Pengumpulan tugas dibatalkan");
   }
 
-  function handleSubmitQuiz(quiz: any, answers: Record<string, number>) {
+  async function handleSubmitQuiz(quiz: any, answers: Record<string, number>) {
     const correctCount = quiz.questions.filter((question: any) => answers[question.id] === question.correctIndex).length;
     const totalQuestions = quiz.questions.length;
+    const response = await fetch("/api/siswa/assignments", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ quizId: quiz.id, answers }) });
+    if (!response.ok) {
+      showToast("Jawaban quiz belum tersimpan.");
+      return;
+    }
     setDb((previous) => ({
       ...previous,
       quizAnswers: {

@@ -109,6 +109,15 @@ export const bootstrap = query({
         });
       }
 
+      const quizDocs = await ctx.db.query("quizzes").withIndex("by_classId", (q) => q.eq("classId", c._id)).order("asc").collect();
+      const quizzes = quizDocs.map((quiz) => ({
+        id: quiz._id,
+        title: quiz.title,
+        description: quiz.description || "",
+        questionCount: quiz.questions.length,
+        isPublished: quiz.isPublished,
+      }));
+
       result.push({
         id: c._id,
         name: c.name,
@@ -117,6 +126,7 @@ export const bootstrap = query({
         students,
         materials,
         assignments,
+        quizzes,
       });
     }
 
@@ -369,6 +379,45 @@ export const addAssignment = mutation({
       submissionType: input.submissionType || "LINK",
       deadline: input.deadline || now + 7 * 24 * 60 * 60 * 1000,
       status: "PUBLISHED",
+      createdAt: now,
+      updatedAt: now,
+    });
+    return { id };
+  },
+});
+
+export const addQuiz = mutation({
+  args: {
+    token: v.string(),
+    classId: v.id("classes"),
+    title: v.string(),
+    description: v.optional(v.string()),
+    questions: v.array(v.object({
+      id: v.string(),
+      prompt: v.string(),
+      options: v.array(v.string()),
+      correctIndex: v.number(),
+    })),
+  },
+  handler: async (ctx, input) => {
+    const teacher = await requireTeacher(ctx, input.token);
+    await requireClassManageAccess(ctx, teacher, input.classId);
+    if (!input.title.trim() || input.questions.length === 0 || input.questions.length > 50) {
+      throw new Error("Quiz harus memiliki judul dan 1–50 soal.");
+    }
+    for (const question of input.questions) {
+      if (!question.prompt.trim() || question.options.length < 2 || question.options.length > 5 || question.correctIndex < 0 || question.correctIndex >= question.options.length) {
+        throw new Error("Format soal quiz tidak valid.");
+      }
+    }
+    const now = Date.now();
+    const id = await ctx.db.insert("quizzes", {
+      classId: input.classId,
+      createdById: teacher._id,
+      title: input.title.trim(),
+      description: input.description?.trim() || undefined,
+      questions: input.questions,
+      isPublished: true,
       createdAt: now,
       updatedAt: now,
     });

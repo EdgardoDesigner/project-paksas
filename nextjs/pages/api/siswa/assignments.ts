@@ -21,6 +21,11 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     }
 
     if (req.method === "POST") {
+      if (typeof req.body?.quizId === "string") {
+        const answers = req.body?.answers && typeof req.body.answers === "object" ? req.body.answers : {};
+        const result = await convexClient.mutation(api.siswa.submitQuiz, { token, quizId: req.body.quizId as any, answers });
+        return res.status(200).json({ ok: true, result });
+      }
       const { assignmentId, link, answerText } = req.body || {};
       if (typeof assignmentId !== "string" || (typeof link !== "string") || (typeof answerText !== "string")) {
         return res.status(400).json({ error: "Isi tautan atau jawaban tugas sebelum menyerahkan." });

@@ -110,6 +110,35 @@ export default defineSchema({
     .index("by_classId_and_status", ["classId", "status"])
     .index("by_createdById", ["createdById"]),
 
+  quizzes: defineTable({
+    classId: v.id("classes"),
+    createdById: v.id("users"),
+    title: v.string(),
+    description: v.optional(v.string()),
+    questions: v.array(v.object({
+      id: v.string(),
+      prompt: v.string(),
+      options: v.array(v.string()),
+      correctIndex: v.number(),
+    })),
+    isPublished: v.boolean(),
+    createdAt: v.number(),
+    updatedAt: v.number(),
+  })
+    .index("by_classId", ["classId"])
+    .index("by_classId_and_isPublished", ["classId", "isPublished"])
+    .index("by_createdById", ["createdById"]),
+
+  quizAttempts: defineTable({
+    quizId: v.id("quizzes"),
+    studentId: v.id("users"),
+    answers: v.any(),
+    correctCount: v.number(),
+    totalQuestions: v.number(),
+    score: v.number(),
+    submittedAt: v.number(),
+  }).index("by_quizId_and_studentId", ["quizId", "studentId"]).index("by_studentId", ["studentId"]),
+
   submissions: defineTable({
     assignmentId: v.id("assignments"),
     studentId: v.id("users"),

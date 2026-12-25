@@ -125,7 +125,7 @@ function switchTab(tabName) {
     state.reviewData = null;
     state.reviewDetail = null;
   }
-  const mobileTab = tabName === "overview" || tabName === "materials" ? "overview" : (tabName === "grades" || tabName === "assignments" ? "assignments" : "students");
+  const mobileTab = tabName === "overview" || tabName === "materials" ? "overview" : (tabName === "grades" || tabName === "assignments" || tabName === "quiz" ? "assignments" : "students");
   document.querySelectorAll(".nav-item[data-tab], .gnav-btn, .class-tab").forEach((btn) => {
     btn.classList.toggle("active", btn.dataset.tab === (btn.classList.contains("gnav-btn") ? mobileTab : tabName));
   });
@@ -133,7 +133,7 @@ function switchTab(tabName) {
   const cls = getActiveClass();
   if (breadcrumb) breadcrumb.textContent = tabName === "overview"
     ? "Guru · Kelas saya"
-    : `Guru · ${cls ? `${cls.name} · ${cls.subject}` : "Kelas"} · ${({ materials: "Struktur materi", students: "Siswa", assignments: "Tugas", grades: "Nilai" })[tabName] || ""}`;
+    : `Guru · ${cls ? `${cls.name} · ${cls.subject}` : "Kelas"} · ${({ materials: "Struktur materi", students: "Siswa", assignments: "Tugas", grades: "Nilai", quiz: "Quiz" })[tabName] || ""}`;
   renderCurrentTab();
   window.scrollTo({ top: 0, behavior: "smooth" });
 }
@@ -189,7 +189,7 @@ function syncHeader() {
   const breadcrumb = document.getElementById("teacherBreadcrumb");
   if (breadcrumb) breadcrumb.textContent = state.activeTab === "overview"
     ? "Guru · Kelas saya"
-    : `Guru · ${cls ? `${cls.name} · ${cls.subject}` : "Kelas"} · ${({ materials: "Struktur materi", students: "Siswa", assignments: "Tugas", grades: "Nilai" })[state.activeTab] || ""}`;
+    : `Guru · ${cls ? `${cls.name} · ${cls.subject}` : "Kelas"} · ${({ materials: "Struktur materi", students: "Siswa", assignments: "Tugas", grades: "Nilai", quiz: "Quiz" })[state.activeTab] || ""}`;
 
   if (!cls) {
     document.getElementById("heroClassBadge").textContent = "Belum ada kelas";
@@ -1027,6 +1027,47 @@ async function handleAddAssignment(e) {
   }
 }
 
+function renderQuizzes(cls) {
+  return `
+    <div class="panel teacher-editor">
+      <div class="panel-header"><div><div class="panel-title">Quiz kelas</div><div class="panel-sub">Quiz tersimpan di Convex dan langsung tampil untuk siswa kelas ini.</div></div></div>
+      <form onsubmit="handleAddQuiz(event)" class="teacher-editor-form">
+        <section class="teacher-editor-section"><h2>Detail quiz</h2><div class="form-grid-2">
+          <div class="field"><label for="quizTitle">Judul quiz *</label><input id="quizTitle" required placeholder="Contoh: Quiz Dasar HTML" /></div>
+          <div class="field"><label for="quizDescription">Deskripsi</label><input id="quizDescription" placeholder="Petunjuk singkat untuk siswa" /></div>
+        </div></section>
+        <section class="teacher-editor-section"><h2>Soal pertama</h2>
+          <div class="field"><label for="quizPrompt">Pertanyaan *</label><textarea id="quizPrompt" required placeholder="Tulis pertanyaan..." /></div>
+          <div class="form-grid-2"><div class="field"><label for="quizOptionA">Opsi A *</label><input id="quizOptionA" required /></div><div class="field"><label for="quizOptionB">Opsi B *</label><input id="quizOptionB" required /></div><div class="field"><label for="quizOptionC">Opsi C</label><input id="quizOptionC" /></div><div class="field"><label for="quizCorrect">Jawaban benar</label><select id="quizCorrect"><option value="0">Opsi A</option><option value="1">Opsi B</option><option value="2">Opsi C</option></select></div></div>
+        </section>
+        <div class="teacher-editor-actions"><span class="review-muted">Quiz diterbitkan untuk ${escapeOverviewText(cls.name)}.</span><button type="submit" class="btn btn-purple"><span class="ms ms-sm">quiz</span><span>Simpan quiz</span></button></div>
+      </form>
+    </div>
+    <div class="panel"><div class="panel-header"><div><div class="panel-title">Quiz tersimpan</div><div class="panel-sub">${(cls.quizzes || []).length} quiz aktif</div></div></div>${(cls.quizzes || []).length ? `<div class="assignment-list">${cls.quizzes.map((q) => `<article class="assignment-row"><span class="assignment-icon"><span class="ms ms-sm">quiz</span></span><div class="assignment-copy"><strong>${escapeOverviewText(q.title)}</strong><span>${escapeOverviewText(q.description || "Quiz kelas")} · ${q.questionCount || q.questions?.length || 0} soal</span></div><span class="badge b-green">Terbit</span></article>`).join("")}</div>` : `<div class="empty-state">Belum ada quiz di kelas ini.</div>`}</div>
+  `;
+}
+
+async function handleAddQuiz(e) {
+  e.preventDefault();
+  const cls = getActiveClass();
+  if (!cls) return;
+  const title = document.getElementById("quizTitle").value.trim();
+  const description = document.getElementById("quizDescription").value.trim();
+  const prompt = document.getElementById("quizPrompt").value.trim();
+  const options = ["quizOptionA", "quizOptionB", "quizOptionC"].map((id) => document.getElementById(id).value.trim()).filter(Boolean);
+  const correctIndex = Number(document.getElementById("quizCorrect").value);
+  if (!title || !prompt || options.length < 2 || correctIndex >= options.length) return;
+  try {
+    await guruApi("addQuiz", { classId: cls.id, title, description, questions: [{ id: `q-${Date.now()}`, prompt, options, correctIndex }] });
+    e.target.reset();
+    await loadGuruData(cls.id);
+    showToast("Quiz berhasil disimpan dan diterbitkan.");
+  } catch (err) {
+    showToast("Gagal menyimpan quiz. Coba lagi.", "error");
+    console.error(err);
+  }
+}
+
 function renderCurrentTab() {
   const cls = getActiveClass();
   const searchEl = document.getElementById("searchInput");
@@ -1051,12 +1092,13 @@ function renderCurrentTab() {
   }
 
   const showingReview = state.activeTab === "assignments" && Boolean(state.reviewAssignmentId);
-  const tabNames = { materials: "Struktur materi", students: "Siswa", assignments: showingReview ? "Periksa pengumpulan" : "Tugas kelas", grades: "Laporan nilai" };
+  const tabNames = { materials: "Struktur materi", students: "Siswa", assignments: showingReview ? "Periksa pengumpulan" : "Tugas kelas", grades: "Laporan nilai", quiz: "Quiz kelas" };
   const classTabs = state.activeTab === "overview" ? "" : `
     <nav class="class-tabs" aria-label="Bagian kelas" role="tablist">
       <button class="class-tab ${state.activeTab === "materials" ? "active" : ""}" data-tab="materials" role="tab" aria-selected="${state.activeTab === "materials"}" onclick="switchTab('materials')">Struktur materi</button>
       <button class="class-tab ${state.activeTab === "students" ? "active" : ""}" data-tab="students" role="tab" aria-selected="${state.activeTab === "students"}" onclick="switchTab('students')">Siswa</button>
       <button class="class-tab ${state.activeTab === "assignments" ? "active" : ""}" data-tab="assignments" role="tab" aria-selected="${state.activeTab === "assignments"}" onclick="switchTab('assignments')">Tugas</button>
+      <button class="class-tab ${state.activeTab === "quiz" ? "active" : ""}" data-tab="quiz" role="tab" aria-selected="${state.activeTab === "quiz"}" onclick="switchTab('quiz')">Quiz</button>
       <button class="class-tab ${state.activeTab === "grades" ? "active" : ""}" data-tab="grades" role="tab" aria-selected="${state.activeTab === "grades"}" onclick="switchTab('grades')">Nilai</button>
     </nav>
     <header class="teacher-page-heading"><div><h1>${tabNames[state.activeTab]}</h1><p>${escapeOverviewText(cls.name)} · ${escapeOverviewText(cls.subject)} · ${cls.students.filter((student) => student.active).length} siswa</p></div>${state.activeTab === "assignments" && !showingReview ? `<button class="btn btn-primary" onclick="document.querySelector('.assignment-create').open=true;document.querySelector('.assignment-create').scrollIntoView({behavior:'smooth',block:'start'})"><span class="ms ms-sm">add</span><span>Buat tugas</span></button>` : ""}</header>
@@ -1072,6 +1114,8 @@ function renderCurrentTab() {
     html = renderMaterials(cls);
   } else if (state.activeTab === "assignments") {
     html = showingReview ? renderAssignmentReview() : renderAssignments(cls);
+  } else if (state.activeTab === "quiz") {
+    html = renderQuizzes(cls);
   }
 
   main.innerHTML = `<div class="tab-animate">${classTabs}${html}</div>`;

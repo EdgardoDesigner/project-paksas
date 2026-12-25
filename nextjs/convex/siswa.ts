@@ -101,6 +101,8 @@ export const bootstrap = query({
         .collect();
       gradeDocs.sort((a, b) => a.component.localeCompare(b.component));
 
+      const quizzes = await ctx.db.query("quizzes").withIndex("by_classId_and_isPublished", (q) => q.eq("classId", c._id).eq("isPublished", true)).take(50);
+
       result.push({
         id: c._id,
         name: c.name,
@@ -108,6 +110,10 @@ export const bootstrap = query({
         teacher: teacher?.fullName ?? "-",
         materials,
         assignments,
+        quizzes: await Promise.all(quizzes.map(async (quiz) => {
+          const attempt = await ctx.db.query("quizAttempts").withIndex("by_quizId_and_studentId", (q) => q.eq("quizId", quiz._id).eq("studentId", student._id)).first();
+          return { id: quiz._id, title: quiz.title, description: quiz.description || "", questions: quiz.questions, attempt: attempt ? { answers: attempt.answers, correctCount: attempt.correctCount, totalQuestions: attempt.totalQuestions, score: attempt.score, submittedAt: attempt.submittedAt } : null };
+        })),
         grades: gradeDocs.map((g) => ({
           component: labelComponent(g.component),
           score: g.score ?? null,
@@ -187,15 +193,42 @@ export const assignmentsForStudent = query({
             } : null,
           };
         }));
+        const quizzes = await ctx.db.query("quizzes").withIndex("by_classId_and_isPublished", (q) => q.eq("classId", cls._id).eq("isPublished", true)).take(50);
         return {
           id: cls._id,
           name: cls.name,
           subject: cls.subject,
           assignments,
+          quizzes: await Promise.all(quizzes.map(async (quiz) => {
+            const attempt = await ctx.db.query("quizAttempts").withIndex("by_quizId_and_studentId", (q) => q.eq("quizId", quiz._id).eq("studentId", student._id)).first();
+            return { id: quiz._id, title: quiz.title, description: quiz.description || "", questions: quiz.questions, attempt: attempt ? { answers: attempt.answers, correctCount: attempt.correctCount, totalQuestions: attempt.totalQuestions, score: attempt.score, submittedAt: attempt.submittedAt } : null };
+          })),
         };
       }),
     );
     return { student: { id: student._id, name: student.fullName }, classes: classes.filter(Boolean) };
+  },
+});
+
+export const submitQuiz = mutation({
+  args: { token: v.string(), quizId: v.id("quizzes"), answers: v.any() },
+  handler: async (ctx, input) => {
+    const student = await requireActor(ctx, input.token);
+    assertRole(student, ["SISWA"]);
+    const quiz = await ctx.db.get("quizzes", input.quizId);
+    if (!quiz || !quiz.isPublished) throw new AppError("NOT_FOUND", "Quiz tidak ditemukan.");
+    const cls = await ctx.db.get("classes", quiz.classId);
+    if (!cls) throw new AppError("NOT_FOUND", "Kelas quiz tidak ditemukan.");
+    await requireEnrollment(ctx, cls._id, student._id);
+    const answers = (input.answers && typeof input.answers === "object") ? input.answers as Record<string, number> : {};
+    const correctCount = quiz.questions.filter((question) => answers[question.id] === question.correctIndex).length;
+    const totalQuestions = quiz.questions.length;
+    const score = totalQuestions ? Math.round((correctCount / totalQuestions) * 100) : 0;
+    const existing = await ctx.db.query("quizAttempts").withIndex("by_quizId_and_studentId", (q) => q.eq("quizId", quiz._id).eq("studentId", student._id)).first();
+    const data = { answers, correctCount, totalQuestions, score, submittedAt: Date.now() };
+    if (existing) await ctx.db.patch("quizAttempts", existing._id, data);
+    else await ctx.db.insert("quizAttempts", { quizId: quiz._id, studentId: student._id, ...data });
+    return data;
   },
 });
 
