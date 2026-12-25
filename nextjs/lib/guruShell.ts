@@ -466,9 +466,9 @@ export const guruShellHtml = String.raw`<style>
    .hamburger-icon i:nth-child(1) { top: 1px; }
    .hamburger-icon i:nth-child(2) { top: 7px; }
    .hamburger-icon i:nth-child(3) { top: 13px; }
-   .teacher-menu-toggle.is-collapsed .hamburger-icon i:nth-child(1) { top: 7px; transform: rotate(45deg); }
-   .teacher-menu-toggle.is-collapsed .hamburger-icon i:nth-child(2) { opacity: 0; transform: translateX(-5px); }
-   .teacher-menu-toggle.is-collapsed .hamburger-icon i:nth-child(3) { top: 7px; transform: rotate(-45deg); }
+   .teacher-menu-toggle:not(.is-collapsed) .hamburger-icon i:nth-child(1) { top: 7px; transform: rotate(45deg); }
+   .teacher-menu-toggle:not(.is-collapsed) .hamburger-icon i:nth-child(2) { opacity: 0; transform: translateX(-5px); }
+   .teacher-menu-toggle:not(.is-collapsed) .hamburger-icon i:nth-child(3) { top: 7px; transform: rotate(-45deg); }
    .teacher-breadcrumb { flex: 1; min-width: 0; margin-left: 12px; overflow: hidden; color: #475569; font-size: 11px; text-overflow: ellipsis; white-space: nowrap; }
    .teacher-profile { min-height: 40px; padding: 3px 10px 3px 4px; display: inline-flex; align-items: center; gap: 8px; border: 1px solid var(--border); border-radius: 999px; background: #f8fafc; color: #0f172a; font-family: inherit; font-size: 11px; cursor: pointer; }
    .teacher-profile span { width: 30px; height: 30px; display: grid; place-items: center; border-radius: 50%; background: #0f766e; color: white; font-size: 11px; font-weight: 800; }
