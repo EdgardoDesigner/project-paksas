@@ -525,7 +525,7 @@ export const guruShellHtml = String.raw`<style>
       <select id="classSelector" aria-label="Pilih Kelas Aktif" onchange="changeActiveClass(this.value)"></select>
       <div class="input-group">
         <span class="ms ms-sm">search</span>
-        <input type="text" id="searchInput" placeholder="Cari siswa / NIS..." oninput="renderCurrentTab()" style="width: 190px;" />
+        <input type="search" id="searchInput" placeholder="Cari siswa / NIS..." aria-label="Cari siswa atau NIS" style="width: 190px;" />
       </div>
       <button class="btn btn-primary" onclick="openModal('classModal')">
         <span class="ms ms-sm">add</span>

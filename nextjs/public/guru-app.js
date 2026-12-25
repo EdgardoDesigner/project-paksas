@@ -45,6 +45,20 @@ function isEditingField() {
   return tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT";
 }
 
+var searchRenderTimer = null;
+function scheduleTeacherSearch() {
+  clearTimeout(searchRenderTimer);
+  searchRenderTimer = setTimeout(function () {
+    renderCurrentTab();
+    var input = document.getElementById("searchInput");
+    if (input) {
+      input.focus({ preventScroll: true });
+      var end = input.value.length;
+      try { input.setSelectionRange(end, end); } catch (_) {}
+    }
+  }, 120);
+}
+
 // Perbarui data di latar belakang tanpa menggambar ulang halaman yang sedang dibuka.
 var guruPollInFlight = false;
 setInterval(function () {
@@ -1153,6 +1167,9 @@ function renderCurrentTab() {
 }
 
 // Muat data awal dari database.
+var searchInput = document.getElementById("searchInput");
+if (searchInput) searchInput.addEventListener("input", scheduleTeacherSearch);
+
 loadGuruData().catch(function (err) {
   console.error(err);
   const main = document.getElementById("tabContent");
