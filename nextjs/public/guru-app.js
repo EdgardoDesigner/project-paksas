@@ -256,13 +256,6 @@ function renderOverview() {
   }, { students: 0, submitted: 0, gradeTotal: 0, gradeCount: 0 });
   const average = totals.gradeCount ? (totals.gradeTotal / totals.gradeCount).toLocaleString("id-ID", { maximumFractionDigits: 1 }) : "—";
   const colors = ["#2456E0", "#0F766E", "#6D28D9", "#C2410C", "#BE185D", "#0369A1"];
-  const groups = new Map();
-  classes.forEach((item) => {
-    const key = item.name || "Kelas";
-    if (!groups.has(key)) groups.set(key, []);
-    groups.get(key).push(item);
-  });
-
   return `
     <div class="kpi-grid">
       <div class="kpi-card">
@@ -296,11 +289,9 @@ function renderOverview() {
         <div><div class="panel-title">Kelas saya</div><div class="panel-sub">Pilih mapel untuk mengelola materi, siswa, tugas, dan nilai.</div></div>
         <button class="btn btn-primary" onclick="openModal('classModal')"><span class="ms ms-sm">add</span><span>Tambah kelas / mapel</span></button>
       </div>
-      ${classes.length ? Array.from(groups.entries()).map(([groupName, items]) => `
-        <section class="teacher-class-group">
-          <h2>${escapeOverviewText(groupName)}</h2>
+      ${classes.length ? `
           <div class="teacher-course-grid">
-            ${items.map((item) => {
+            ${classes.map((item) => {
               const color = colors[classes.indexOf(item) % colors.length];
               const students = (item.students || []).filter((student) => student.active).length;
               const submitted = (item.assignments || []).reduce((n, assignment) => n + Number(assignment.submitted || 0), 0);
@@ -313,8 +304,7 @@ function renderOverview() {
               </button>`;
             }).join("")}
           </div>
-        </section>
-      `).join("") : `<div class="empty-state">Belum ada kelas. Tambahkan kelas untuk mulai mengelola pembelajaran.</div>`}
+      ` : `<div class="empty-state">Belum ada kelas. Tambahkan kelas untuk mulai mengelola pembelajaran.</div>`}
     </section>
   `;
 }

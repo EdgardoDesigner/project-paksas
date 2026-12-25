@@ -283,9 +283,7 @@ export const guruShellHtml = String.raw`<style>
 
    /* Kartu kelas mengikuti mockup guru; kontennya tetap diisi dari API guru. */
    .teacher-classes-panel { padding: 22px; }
-   .teacher-class-group + .teacher-class-group { margin-top: 24px; }
-   .teacher-class-group h2 { margin: 0 0 12px; color: var(--navy-900); font-size: 16px; font-weight: 800; }
-   .teacher-course-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+   .teacher-course-grid { display: grid; grid-template-columns: repeat(3, minmax(220px, 1fr)); gap: 16px; align-items: stretch; }
    .teacher-course-card {
      width: 100%; min-width: 0; min-height: 188px; padding: 18px; border: 1px solid var(--border);
      border-top: 6px solid var(--course-color, var(--blue-600)); border-radius: 14px; background: var(--surface);
