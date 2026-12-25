@@ -90,7 +90,7 @@ export const guruShellHtml = String.raw`<style>
    .input-group .ms { position: absolute; left: 11px; color: var(--text-muted); pointer-events: none; }
    .input-group input { padding-left: 36px !important; }
 
-   select, input[type="text"], input[type="number"], input[type="url"], input[type="date"], textarea {
+   select, input:not([type]), input[type="text"], input[type="number"], input[type="url"], input[type="date"], textarea {
      font-family: inherit; font-size: 13.5px; color: var(--text-main); background: #fff;
      border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 9px 12px; outline: none;
      transition: border-color 0.2s var(--ease-out), box-shadow 0.2s var(--ease-out), background 0.2s;
