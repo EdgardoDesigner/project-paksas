@@ -457,6 +457,8 @@ export const guruShellHtml = String.raw`<style>
    .teacher-editor-section .field:last-child { margin-bottom: 0; }
    .teacher-editor-readonly { min-height: 42px; padding: 11px 12px; border: 1px solid var(--border); border-radius: 9px; background: #f8fafc; color: var(--text-main); font-size: 12px; font-weight: 700; }
    .teacher-editor-actions { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; padding: 14px 16px; }
+   .quiz-question-editor { margin-top: 12px; padding: 14px; border: 1px solid var(--border); border-radius: 12px; background: #f8fafc; }
+   .quiz-question-editor .card-head h2 { margin: 0; }
    .teacher-class-section { margin: 0 0 22px; }
    .teacher-class-section h2 { margin: 0 0 10px; color: #1d3fa8; font-size: 12px; font-weight: 800; }
    .teacher-menu-toggle { width: 40px; height: 40px; border: 0; border-radius: 50%; background: transparent; color: #334155; display: grid; place-items: center; cursor: pointer; transition: background .2s; }

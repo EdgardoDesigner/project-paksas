@@ -1050,9 +1050,8 @@ function renderQuizzes(cls) {
           <div class="field"><label for="quizTitle">Judul quiz *</label><input id="quizTitle" required placeholder="Contoh: Quiz Dasar HTML" /></div>
           <div class="field"><label for="quizDescription">Deskripsi</label><input id="quizDescription" placeholder="Petunjuk singkat untuk siswa" /></div>
         </div></section>
-        <section class="teacher-editor-section"><h2>Soal pertama</h2>
-          <div class="field"><label for="quizPrompt">Pertanyaan *</label><textarea id="quizPrompt" required placeholder="Tulis pertanyaan..." /></div>
-          <div class="form-grid-2"><div class="field"><label for="quizOptionA">Opsi A *</label><input id="quizOptionA" required /></div><div class="field"><label for="quizOptionB">Opsi B *</label><input id="quizOptionB" required /></div><div class="field"><label for="quizOptionC">Opsi C</label><input id="quizOptionC" /></div><div class="field"><label for="quizCorrect">Jawaban benar</label><select id="quizCorrect"><option value="0">Opsi A</option><option value="1">Opsi B</option><option value="2">Opsi C</option></select></div></div>
+        <section class="teacher-editor-section"><div class="card-head"><h2>Daftar soal</h2><button type="button" class="btn btn-ghost btn-sm" onclick="addQuizQuestionEditor()"><span class="ms ms-sm">add</span><span>Tambah soal</span></button></div>
+          <div id="quizQuestionEditors"><div class="quiz-question-editor" data-question-index="0"><div class="card-head"><strong>Soal 1</strong></div><div class="field"><label>Pertanyaan *</label><textarea class="quiz-prompt" required placeholder="Tulis pertanyaan..."></textarea></div><div class="form-grid-2"><div class="field"><label>Opsi A *</label><input class="quiz-option-a" required /></div><div class="field"><label>Opsi B *</label><input class="quiz-option-b" required /></div><div class="field"><label>Opsi C</label><input class="quiz-option-c" /></div><div class="field"><label>Jawaban benar</label><select class="quiz-correct"><option value="0">Opsi A</option><option value="1">Opsi B</option><option value="2">Opsi C</option></select></div></div></div></div>
         </section>
         <div class="teacher-editor-actions"><span class="review-muted">Quiz diterbitkan untuk ${escapeOverviewText(cls.name)}.</span><button type="submit" class="btn btn-purple"><span class="ms ms-sm">quiz</span><span>Simpan quiz</span></button></div>
       </form>
@@ -1061,18 +1060,31 @@ function renderQuizzes(cls) {
   `;
 }
 
+function addQuizQuestionEditor() {
+  const container = document.getElementById("quizQuestionEditors");
+  if (!container || container.children.length >= 50) return;
+  const index = container.children.length;
+  const wrapper = document.createElement("div");
+  wrapper.className = "quiz-question-editor";
+  wrapper.dataset.questionIndex = String(index);
+  wrapper.innerHTML = `<div class="card-head"><strong>Soal ${index + 1}</strong><button type="button" class="btn btn-danger btn-sm" onclick="this.closest('.quiz-question-editor').remove()">Hapus</button></div><div class="field"><label>Pertanyaan *</label><textarea class="quiz-prompt" required placeholder="Tulis pertanyaan..."></textarea></div><div class="form-grid-2"><div class="field"><label>Opsi A *</label><input class="quiz-option-a" required /></div><div class="field"><label>Opsi B *</label><input class="quiz-option-b" required /></div><div class="field"><label>Opsi C</label><input class="quiz-option-c" /></div><div class="field"><label>Jawaban benar</label><select class="quiz-correct"><option value="0">Opsi A</option><option value="1">Opsi B</option><option value="2">Opsi C</option></select></div></div>`;
+  container.appendChild(wrapper);
+}
+
 async function handleAddQuiz(e) {
   e.preventDefault();
   const cls = getActiveClass();
   if (!cls) return;
   const title = document.getElementById("quizTitle").value.trim();
   const description = document.getElementById("quizDescription").value.trim();
-  const prompt = document.getElementById("quizPrompt").value.trim();
-  const options = ["quizOptionA", "quizOptionB", "quizOptionC"].map((id) => document.getElementById(id).value.trim()).filter(Boolean);
-  const correctIndex = Number(document.getElementById("quizCorrect").value);
-  if (!title || !prompt || options.length < 2 || correctIndex >= options.length) return;
+  const questions = Array.from(document.querySelectorAll("#quizQuestionEditors .quiz-question-editor")).map((editor, index) => {
+    const prompt = editor.querySelector(".quiz-prompt").value.trim();
+    const options = [".quiz-option-a", ".quiz-option-b", ".quiz-option-c"].map((selector) => editor.querySelector(selector).value.trim()).filter(Boolean);
+    return { id: `q-${Date.now()}-${index}`, prompt, options, correctIndex: Number(editor.querySelector(".quiz-correct").value) };
+  });
+  if (!title || !questions.length || questions.some((question) => !question.prompt || question.options.length < 2 || question.correctIndex >= question.options.length)) return;
   try {
-    await guruApi("addQuiz", { classId: cls.id, title, description, questions: [{ id: `q-${Date.now()}`, prompt, options, correctIndex }] });
+    await guruApi("addQuiz", { classId: cls.id, title, description, questions });
     e.target.reset();
     await loadGuruData(cls.id);
     showToast("Quiz berhasil disimpan dan diterbitkan.");
