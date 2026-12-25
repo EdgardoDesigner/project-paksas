@@ -459,6 +459,12 @@ export const guruShellHtml = String.raw`<style>
    .teacher-editor-actions { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; padding: 14px 16px; }
    .quiz-question-editor { margin-top: 12px; padding: 14px; border: 1px solid var(--border); border-radius: 12px; background: #f8fafc; }
    .quiz-question-editor .card-head h2 { margin: 0; }
+   .material-list-editor { display: grid; gap: 12px; }
+   .material-editor-card { padding: 16px; }
+   .material-card-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 14px; }
+   .material-card-head h3 { margin: 8px 0 0; color: var(--navy-900); font-size: 17px; line-height: 1.35; }
+   .material-card-description { margin: 12px 0 0; color: var(--text-main); font-size: 14px; line-height: 1.65; white-space: pre-wrap; overflow-wrap: anywhere; }
+   .material-editor-card .material-media { margin-top: 14px; }
    .teacher-class-section { margin: 0 0 22px; }
    .teacher-class-section h2 { margin: 0 0 10px; color: #1d3fa8; font-size: 12px; font-weight: 800; }
    .teacher-menu-toggle { width: 40px; height: 40px; border: 0; border-radius: 50%; background: transparent; color: #334155; display: grid; place-items: center; cursor: pointer; transition: background .2s; }
@@ -504,6 +510,8 @@ export const guruShellHtml = String.raw`<style>
      .grading-layout { grid-template-columns: minmax(0, 1fr); }
      .review-roster-list { max-height: 260px; }
      .review-content { min-height: 180px; }
+     .material-card-head { flex-direction: column; }
+     .material-card-head .btn { width: 100%; justify-content: center; }
    }
    @media (min-width: 781px) and (max-width: 1100px) {
      .grading-layout { grid-template-columns: minmax(170px, .8fr) minmax(0, 1.2fr); }

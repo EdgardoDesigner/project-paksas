@@ -693,32 +693,32 @@ function renderMaterials(cls) {
         cls.materials.length === 0
           ? `<div class="empty-state"><span class="ms ms-lg">auto_stories</span><div>Belum ada materi di kelas ini. Tambahkan materi pertama di atas.</div></div>`
           : `
-        <div class="material-list">
+        <div class="material-list material-list-editor">
           ${cls.materials
             .map((m) => {
               const ytId = extractYouTubeId(m.youtubeUrl);
               return `
-                <div class="material-card">
-                  <div style="display:flex; justify-content:space-between; align-items:start; gap:10px;">
+                <article class="material-card material-editor-card">
+                  <div class="material-card-head">
                     <div>
                       <span class="badge b-green"><span class="ms ms-sm">visibility</span><span>Published</span></span>
-                      <h3 style="margin-top:8px; font-size:17px; color:var(--navy-900);">${m.title}</h3>
+                      <h3>${escapeOverviewText(m.title)}</h3>
                     </div>
                     <button class="btn btn-danger-soft btn-sm" onclick="deleteMaterial('${m.id}')">
                       <span class="ms ms-sm">delete</span>
                       <span>Hapus</span>
                     </button>
                   </div>
-                  <p style="margin-top:8px; font-size:14px; color:var(--text-main);">${m.description}</p>
+                  <p class="material-card-description">${escapeOverviewText(m.description)}</p>
                   <div class="material-media">
-                    ${m.photoUrl ? `<img src="${m.photoUrl}" alt="${m.title}" />` : ""}
+                    ${m.photoUrl ? `<img src="${m.photoUrl}" alt="${escapeOverviewText(m.title)}" loading="lazy" />` : ""}
                     ${
                       ytId
                         ? `<div class="video-box"><iframe src="https://www.youtube.com/embed/${ytId}" title="${m.title}" allowfullscreen></iframe></div>`
                         : ""
                     }
                   </div>
-                </div>
+                </article>
               `;
             })
             .join("")}
