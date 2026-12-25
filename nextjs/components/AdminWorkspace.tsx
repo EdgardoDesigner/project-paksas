@@ -1,405 +1,244 @@
-import React, { useEffect, useMemo, useState } from "react";
-import Topbar from "./Topbar";
-import { ClassRoom, Student, useLmsStore, useTheme } from "../lib/lmsTypes";
+import React, { useCallback, useEffect, useMemo, useState } from "react";
+import { useRouter } from "next/router";
+import SbIcon, { SbIconName } from "./SbIcon";
+import { clearSession, getSession, useTheme } from "../lib/lmsTypes";
 
-type AdminUser = { id: string; role: "SUPER_ADMIN" | "GURU" | "SISWA"; identifier: string; email: string; fullName: string; isActive: boolean };
-type AdminClass = { _id: string; name: string; subject: string };
+type Role = "SUPER_ADMIN" | "GURU" | "SISWA";
+type AdminUser = { id: string; role: Role; identifier: string; email: string; fullName: string; isActive: boolean };
+type AdminClass = { _id: string; name: string; subject: string; academicTerm: string; teacherId: string; teacherName: string; studentCount: number; materialCount: number };
+type AdminMaterial = { _id: string; title: string; description: string; className: string; isPublished: boolean; createdAt: number };
+type View = "ringkasan" | "akun" | "kelas" | "materi";
+
+const NAV: { id: View; label: string; short: string; icon: SbIconName; search: string }[] = [
+  { id: "ringkasan", label: "Ringkasan", short: "Ringkasan", icon: "chart", search: "Cari akun, kelas, atau materi" },
+  { id: "akun", label: "Akun pengguna", short: "Akun", icon: "user", search: "Cari nama, NIS/ID, atau email" },
+  { id: "kelas", label: "Kelas", short: "Kelas", icon: "steps", search: "Cari kelas, mapel, atau guru" },
+  { id: "materi", label: "Materi", short: "Materi", icon: "book", search: "Cari judul materi atau kelas" },
+];
+const ROLE_LABEL: Record<Role, string> = { SUPER_ADMIN: "Admin", GURU: "Guru", SISWA: "Siswa" };
+const ROLE_TONE: Record<Role, string> = { SUPER_ADMIN: "sb-pill-orange", GURU: "sb-pill-green", SISWA: "sb-pill-blue" };
+
+async function api<T>(url: string, init?: RequestInit): Promise<T> {
+  const response = await fetch(url, init);
+  const payload = await response.json().catch(() => ({}));
+  if (!response.ok) throw new Error(payload.error || "Permintaan gagal.");
+  return payload as T;
+}
+const post = (body: unknown): RequestInit => ({ method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
 
 export default function AdminWorkspace() {
+  const router = useRouter();
   const { theme, toggleTheme } = useTheme();
-  const { db, setDb, cls, toast, showToast } = useLmsStore();
-
-  const [clsName, setClsName] = useState("");
-  const [clsSub, setClsSub] = useState("");
-  const [clsTeacher, setClsTeacher] = useState("");
-  const [stName, setStName] = useState("");
-  const [stNis, setStNis] = useState("");
-  const [users, setUsers] = useState<AdminUser[]>([]);
-  const [accountRole, setAccountRole] = useState<AdminUser["role"]>("GURU");
-  const [accountName, setAccountName] = useState("");
-  const [accountIdentifier, setAccountIdentifier] = useState("");
-  const [accountEmail, setAccountEmail] = useState("");
-  const [accountPassword, setAccountPassword] = useState("");
-  const [accountClassId, setAccountClassId] = useState("");
-  const [adminClasses, setAdminClasses] = useState<AdminClass[]>([]);
-  const [accountBusy, setAccountBusy] = useState(false);
+  const [adminName, setAdminName] = useState("Admin");
+  const [view, setView] = useState<View>("ringkasan");
   const [collapsed, setCollapsed] = useState(false);
-  const [activeNav, setActiveNav] = useState("Ringkasan");
+  const [query, setQuery] = useState("");
+  const [roleFilter, setRoleFilter] = useState<"ALL" | Role>("ALL");
+  const [toast, setToast] = useState({ show: false, msg: "" });
+  const [busy, setBusy] = useState("");
 
-  async function loadUsers() {
-    const response = await fetch("/api/admin/users");
-    const payload = await response.json();
-    if (!response.ok) throw new Error(payload.error || "Daftar akun gagal dimuat.");
-    setUsers(payload);
+  const [users, setUsers] = useState<AdminUser[]>([]);
+  const [classes, setClasses] = useState<AdminClass[]>([]);
+  const [materials, setMaterials] = useState<AdminMaterial[]>([]);
+
+  const [acc, setAcc] = useState({ role: "GURU" as Role, name: "", identifier: "", email: "", password: "", classId: "" });
+  const [cls, setCls] = useState({ name: "", subject: "", term: "2026/2027 Ganjil", teacherId: "" });
+  const [mat, setMat] = useState({ classId: "", title: "", description: "", youtube: "" });
+
+  const notify = useCallback((msg: string) => {
+    setToast({ show: true, msg });
+    window.setTimeout(() => setToast((t) => ({ ...t, show: false })), 3200);
+  }, []);
+
+  const reload = useCallback(async () => {
+    const [u, c, m] = await Promise.all([
+      api<AdminUser[]>("/api/admin/users"),
+      api<AdminClass[]>("/api/admin/users?resource=classes"),
+      api<AdminMaterial[]>("/api/admin/users?resource=materials"),
+    ]);
+    setUsers(u); setClasses(c); setMaterials(m);
+  }, []);
+
+  useEffect(() => {
+    setAdminName(getSession()?.name || "Admin");
+    try { setCollapsed(localStorage.getItem("sinbar_admin_nav") === "1"); } catch { /* abaikan */ }
+    reload().catch((e) => notify(e.message));
+  }, [reload, notify]);
+  useEffect(() => { setQuery(""); }, [view]);
+
+  function toggleNav() {
+    setCollapsed((c) => { try { localStorage.setItem("sinbar_admin_nav", c ? "0" : "1"); } catch { /* abaikan */ } return !c; });
+  }
+  async function logout() {
+    await fetch("/api/auth/logout", { method: "POST" }).catch(() => undefined);
+    clearSession();
+    router.replace("/login");
+  }
+  async function run(key: string, action: () => Promise<void>, ok: string) {
+    setBusy(key);
+    try { await action(); await reload(); notify(ok); } catch (e) { notify(e instanceof Error ? e.message : "Gagal."); } finally { setBusy(""); }
   }
 
-  async function loadAdminClasses() {
-    const response = await fetch("/api/admin/users?resource=classes");
-    const payload = await response.json();
-    if (!response.ok) throw new Error(payload.error || "Daftar kelas gagal dimuat.");
-    setAdminClasses(payload);
-    if (!accountClassId && payload[0]?._id) setAccountClassId(payload[0]._id);
-  }
+  const teachers = users.filter((u) => u.role === "GURU" && u.isActive);
+  const q = query.trim().toLowerCase();
+  const has = (...v: (string | undefined)[]) => !q || v.some((x) => (x || "").toLowerCase().includes(q));
+  const fUsers = users.filter((u) => (roleFilter === "ALL" || u.role === roleFilter) && has(u.fullName, u.identifier, u.email));
+  const fClasses = classes.filter((c) => has(c.name, c.subject, c.teacherName));
+  const fMaterials = materials.filter((m) => has(m.title, m.className));
+  const stats = useMemo(() => [
+    { label: "Total akun", value: users.length, icon: "user" as SbIconName },
+    { label: "Total siswa", value: users.filter((u) => u.role === "SISWA").length, icon: "task" as SbIconName },
+    { label: "Total kelas", value: classes.length, icon: "steps" as SbIconName },
+    { label: "Total materi", value: materials.length, icon: "book" as SbIconName },
+  ], [users, classes, materials]);
+  const initials = adminName.split(" ").filter(Boolean).slice(0, 2).map((x) => x[0]?.toUpperCase()).join("") || "A";
+  const current = NAV.find((n) => n.id === view)!;
 
-  useEffect(() => { Promise.all([loadUsers(), loadAdminClasses()]).catch((error) => showToast(error.message, "warning")); }, []);
+  const userTable = (limit?: number) => {
+    const rows = limit && !q ? fUsers.slice(0, limit) : fUsers;
+    return (
+      <div className="sb-ad-table"><table>
+        <thead><tr><th>Nama</th><th>Peran</th><th>NIS / ID</th><th>Email</th></tr></thead>
+        <tbody>
+          {rows.map((u) => (
+            <tr key={u.id}><td data-label="Nama"><strong>{u.fullName}</strong></td><td data-label="Peran"><span className={`sb-pill ${ROLE_TONE[u.role]}`}>{ROLE_LABEL[u.role]}</span></td><td data-label="NIS / ID">{u.identifier}</td><td data-label="Email">{u.email}</td></tr>
+          ))}
+          {rows.length === 0 && <tr><td colSpan={4} className="sb-ad-empty">{q ? `Tidak ada akun untuk “${query}”.` : "Belum ada akun."}</td></tr>}
+        </tbody>
+      </table></div>
+    );
+  };
+  const classTable = (
+    <div className="sb-ad-table"><table>
+      <thead><tr><th>Kelas</th><th>Mata pelajaran</th><th>Guru pengampu</th><th>Tahun ajaran</th><th>Siswa</th><th>Materi</th></tr></thead>
+      <tbody>
+        {fClasses.map((c) => (
+          <tr key={c._id}><td data-label="Kelas"><strong>{c.name}</strong></td><td data-label="Mapel">{c.subject}</td><td data-label="Guru">{c.teacherName}</td><td data-label="Tahun ajaran">{c.academicTerm}</td><td data-label="Siswa">{c.studentCount}</td><td data-label="Materi">{c.materialCount}</td></tr>
+        ))}
+        {fClasses.length === 0 && <tr><td colSpan={6} className="sb-ad-empty">{q ? `Tidak ada kelas untuk “${query}”.` : "Belum ada kelas."}</td></tr>}
+      </tbody>
+    </table></div>
+  );
+  const materialTable = (
+    <div className="sb-ad-table"><table>
+      <thead><tr><th>Judul</th><th>Kelas</th><th>Status</th><th>Dibuat</th></tr></thead>
+      <tbody>
+        {fMaterials.map((m) => (
+          <tr key={m._id}><td data-label="Judul"><strong>{m.title}</strong></td><td data-label="Kelas">{m.className}</td><td data-label="Status"><span className={`sb-pill ${m.isPublished ? "sb-pill-green" : "sb-pill-blue"}`}>{m.isPublished ? "Terbit" : "Draf"}</span></td><td data-label="Dibuat">{new Date(m.createdAt).toLocaleDateString("id-ID", { day: "numeric", month: "short", year: "numeric" })}</td></tr>
+        ))}
+        {fMaterials.length === 0 && <tr><td colSpan={4} className="sb-ad-empty">{q ? `Tidak ada materi untuk “${query}”.` : "Belum ada materi."}</td></tr>}
+      </tbody>
+    </table></div>
+  );
 
-  const stats = useMemo(() => {
-    const totalStudents = db.classes.reduce((acc, c) => acc + c.students.length, 0);
-    const totalChapters = db.classes.reduce((acc, c) => acc + c.chapters.length, 0);
-    const totalQuizzes = db.classes.reduce((acc, c) => acc + c.quizzes.length, 0);
-    return {
-      totalClasses: db.classes.length,
-      totalStudents,
-      totalChapters,
-      totalQuizzes,
-    };
-  }, [db.classes]);
-
-  function handleAddClass(e: React.FormEvent) {
-    e.preventDefault();
-    if (!clsName.trim() || !clsSub.trim()) return;
-    const created: ClassRoom = {
-      id: "cls-" + Date.now(),
-      name: clsName.trim(),
-      subject: clsSub.trim(),
-      teacherName: clsTeacher.trim() || "Guru Mapel",
-      students: [],
-      chapters: [],
-      assignments: [],
-      quizzes: [],
-    };
-    setDb((prev) => ({
-      ...prev,
-      activeClassId: created.id,
-      classes: [...prev.classes, created],
-    }));
-    setClsName("");
-    setClsSub("");
-    setClsTeacher("");
-    showToast(`Kelas ${created.name} berhasil ditambahkan!`);
-  }
-
-  function handleDeleteClass(id: string) {
-    if (db.classes.length <= 1) {
-      showToast("Minimal harus ada 1 kelas aktif.", "warning");
-      return;
-    }
-    setDb((prev) => {
-      const remaining = prev.classes.filter((c) => c.id !== id);
-      return {
-        ...prev,
-        activeClassId: prev.activeClassId === id ? remaining[0].id : prev.activeClassId,
-        classes: remaining,
-      };
-    });
-    showToast("Kelas dihapus.");
-  }
-
-  function handleAddStudent(e: React.FormEvent) {
-    e.preventDefault();
-    if (!stName.trim()) return;
-    const newSt: Student = {
-      id: "st-" + Date.now(),
-      nis: stNis.trim() || String(260000 + cls.students.length + 1),
-      name: stName.trim(),
-      quizScore: null,
-      taskScore: null,
-      examScore: null,
-    };
-    setDb((prev) => ({
-      ...prev,
-      classes: prev.classes.map((c) => (c.id === cls.id ? { ...c, students: [...c.students, newSt] } : c)),
-    }));
-    setStName("");
-    setStNis("");
-    showToast(`Siswa ${newSt.name} ditambahkan ke ${cls.name}!`);
-  }
-
-  function handleRemoveStudent(studentId: string) {
-    setDb((prev) => ({
-      ...prev,
-      classes: prev.classes.map((c) =>
-        c.id === cls.id ? { ...c, students: c.students.filter((s) => s.id !== studentId) } : c
-      ),
-    }));
-    showToast("Siswa dihapus dari kelas.");
-  }
-
-  async function handleCreateAccount(e: React.FormEvent) {
-    e.preventDefault();
-    setAccountBusy(true);
-    try {
-      const response = await fetch("/api/admin/users", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ role: accountRole, fullName: accountName, identifier: accountIdentifier, email: accountEmail || undefined, password: accountPassword, classId: accountRole === "SISWA" ? accountClassId : undefined }),
-      });
-      const payload = await response.json();
-      if (!response.ok) throw new Error(payload.error || "Akun gagal dibuat.");
-      setAccountName(""); setAccountIdentifier(""); setAccountEmail(""); setAccountPassword("");
-      await loadUsers();
-      showToast("Akun berhasil dibuat dan langsung tersimpan.");
-    } catch (error) {
-      showToast(error instanceof Error ? error.message : "Akun gagal dibuat.", "warning");
-    } finally {
-      setAccountBusy(false);
-    }
-  }
+  const accountForm = (
+    <form className="sb-panel sb-ad-card" onSubmit={(e) => { e.preventDefault(); void run("acc", async () => {
+      await api("/api/admin/users", post({ role: acc.role, fullName: acc.name, identifier: acc.identifier, email: acc.email || undefined, password: acc.password, classId: acc.role === "SISWA" ? acc.classId : undefined }));
+      setAcc({ ...acc, name: "", identifier: "", email: "", password: "" });
+    }, "Akun berhasil dibuat."); }}>
+      <div><h2>Buat akun pengguna</h2><p className="sb-ad-sub">Admin menentukan sandi awal (minimal 12 karakter).</p></div>
+      <div className="sb-field"><label htmlFor="a-role">Peran *</label><select id="a-role" className="sb-input" value={acc.role} onChange={(e) => setAcc({ ...acc, role: e.target.value as Role })}><option value="GURU">Guru</option><option value="SISWA">Siswa</option><option value="SUPER_ADMIN">Admin</option></select></div>
+      <div className="sb-field"><label htmlFor="a-name">Nama lengkap *</label><input id="a-name" className="sb-input" value={acc.name} onChange={(e) => setAcc({ ...acc, name: e.target.value })} minLength={2} maxLength={120} required /></div>
+      <div className="sb-field"><label htmlFor="a-id">NIS / ID login *</label><input id="a-id" className="sb-input" value={acc.identifier} onChange={(e) => setAcc({ ...acc, identifier: e.target.value })} minLength={3} maxLength={80} required /></div>
+      <div className="sb-field"><label htmlFor="a-mail">Email (opsional)</label><input id="a-mail" type="email" className="sb-input" value={acc.email} onChange={(e) => setAcc({ ...acc, email: e.target.value })} maxLength={254} placeholder="Otomatis dibuat jika kosong" /></div>
+      <div className="sb-field"><label htmlFor="a-pw">Sandi *</label><input id="a-pw" type="password" className="sb-input" value={acc.password} onChange={(e) => setAcc({ ...acc, password: e.target.value })} minLength={12} maxLength={200} placeholder="Minimal 12 karakter" autoComplete="new-password" required /></div>
+      {acc.role === "SISWA" && <div className="sb-field"><label htmlFor="a-class">Kelas siswa *</label><select id="a-class" className="sb-input" value={acc.classId} onChange={(e) => setAcc({ ...acc, classId: e.target.value })} required><option value="">Pilih kelas</option>{classes.map((c) => <option key={c._id} value={c._id}>{c.name} · {c.subject}</option>)}</select></div>}
+      <button type="submit" className="sb-btn" disabled={busy === "acc"}>{busy === "acc" ? "Membuat akun…" : "Buat akun"}</button>
+    </form>
+  );
+  const classForm = (
+    <form className="sb-panel sb-ad-card" onSubmit={(e) => { e.preventDefault(); void run("cls", async () => {
+      await api("/api/admin/users", post({ resource: "class", name: cls.name, subject: cls.subject, academicTerm: cls.term, teacherId: cls.teacherId }));
+      setCls({ ...cls, name: "", subject: "" });
+    }, "Kelas berhasil dibuat."); }}>
+      <div><h2>Tambah kelas baru</h2><p className="sb-ad-sub">Kelas langsung tersimpan dan muncul di akun guru pengampu.</p></div>
+      <div className="sb-field"><label htmlFor="c-name">Nama kelas *</label><input id="c-name" className="sb-input" placeholder="Contoh: XI RPL B" value={cls.name} onChange={(e) => setCls({ ...cls, name: e.target.value })} minLength={2} maxLength={80} required /></div>
+      <div className="sb-field"><label htmlFor="c-sub">Mata pelajaran *</label><input id="c-sub" className="sb-input" placeholder="Contoh: Pemrograman Web" value={cls.subject} onChange={(e) => setCls({ ...cls, subject: e.target.value })} minLength={2} maxLength={80} required /></div>
+      <div className="sb-field"><label htmlFor="c-term">Tahun ajaran *</label><input id="c-term" className="sb-input" value={cls.term} onChange={(e) => setCls({ ...cls, term: e.target.value })} minLength={3} maxLength={40} required /></div>
+      <div className="sb-field"><label htmlFor="c-teacher">Guru pengampu *</label><select id="c-teacher" className="sb-input" value={cls.teacherId} onChange={(e) => setCls({ ...cls, teacherId: e.target.value })} required><option value="">Pilih guru</option>{teachers.map((t) => <option key={t.id} value={t.id}>{t.fullName}</option>)}</select>{teachers.length === 0 && <small className="sb-ad-sub">Belum ada akun guru. Buat akun guru lebih dulu.</small>}</div>
+      <button type="submit" className="sb-btn" disabled={busy === "cls" || teachers.length === 0}>{busy === "cls" ? "Menyimpan…" : "Buat kelas"}</button>
+    </form>
+  );
+  const materialForm = (
+    <form className="sb-panel sb-ad-card" onSubmit={(e) => { e.preventDefault(); void run("mat", async () => {
+      await api("/api/admin/users", post({ resource: "material", classId: mat.classId, title: mat.title, description: mat.description, youtubeUrl: mat.youtube || undefined }));
+      setMat({ ...mat, title: "", description: "", youtube: "" });
+    }, "Materi berhasil ditambahkan."); }}>
+      <div><h2>Tambah materi</h2><p className="sb-ad-sub">Materi terbit langsung di kelas yang dipilih.</p></div>
+      <div className="sb-field"><label htmlFor="m-class">Kelas *</label><select id="m-class" className="sb-input" value={mat.classId} onChange={(e) => setMat({ ...mat, classId: e.target.value })} required><option value="">Pilih kelas</option>{classes.map((c) => <option key={c._id} value={c._id}>{c.name} · {c.subject}</option>)}</select></div>
+      <div className="sb-field"><label htmlFor="m-title">Judul materi *</label><input id="m-title" className="sb-input" value={mat.title} onChange={(e) => setMat({ ...mat, title: e.target.value })} minLength={2} maxLength={160} required /></div>
+      <div className="sb-field"><label htmlFor="m-desc">Isi / deskripsi</label><textarea id="m-desc" className="sb-input sb-ad-textarea" rows={6} value={mat.description} onChange={(e) => setMat({ ...mat, description: e.target.value })} maxLength={5000} /></div>
+      <div className="sb-field"><label htmlFor="m-yt">Tautan YouTube (opsional)</label><input id="m-yt" type="url" className="sb-input" placeholder="https://www.youtube.com/watch?v=…" value={mat.youtube} onChange={(e) => setMat({ ...mat, youtube: e.target.value })} /></div>
+      <button type="submit" className="sb-btn" disabled={busy === "mat" || classes.length === 0}>{busy === "mat" ? "Menyimpan…" : "Tambah materi"}</button>
+    </form>
+  );
+  const listCard = (title: string, sub: string, body: React.ReactNode, extra?: React.ReactNode) => (
+    <section className="sb-panel sb-ad-card" aria-label={title}>
+      <div className="sb-ad-head"><div><h2>{title}</h2><p className="sb-ad-sub">{sub}</p></div>{extra}</div>
+      {body}
+    </section>
+  );
+  const roleSelect = (
+    <select className="sb-input sb-ad-filter" aria-label="Filter peran" value={roleFilter} onChange={(e) => setRoleFilter(e.target.value as typeof roleFilter)}>
+      <option value="ALL">Semua peran</option><option value="GURU">Guru</option><option value="SISWA">Siswa</option><option value="SUPER_ADMIN">Admin</option>
+    </select>
+  );
 
   return (
-    <div className="sifora-app admin-ui">
-      <Topbar
-        theme={theme}
-        onToggleTheme={toggleTheme}
-        roleLabel="Panel Admin"
-      />
+    <div className="sb-page sb-ad">
+      <header className="sb-header">
+        <div className="sb-brand"><span className="sb-brand-mark"><SbIcon name="book" /></span><span className="sb-brand-name">SINBAR</span></div>
+        <div className="sb-header-title"><strong>Panel Admin</strong><span>Super Admin</span></div>
+        <div className="sb-spacer" />
+        <button type="button" className="sb-icon-btn" onClick={toggleTheme} aria-label={theme === "dark" ? "Ganti ke tema terang" : "Ganti ke tema gelap"}><SbIcon name={theme === "dark" ? "sun" : "moon"} /></button>
+        <span className="sb-user" aria-label={`Masuk sebagai ${adminName}`}><span className="sb-avatar">{initials}</span><span className="sb-ad-username">{adminName}</span></span>
+        <button type="button" className="sb-btn sb-btn-ghost sb-btn-sm" onClick={logout}>Keluar</button>
+      </header>
 
-      <div className={`admin-layout ${collapsed ? "is-collapsed" : ""}`}>
-        <aside className="admin-sidebar" aria-label="Menu admin">
-          <nav className="admin-nav">
-            <span className="admin-nav-title">MENU ADMIN</span>
-            {["Ringkasan", "Akun pengguna", "Kelas", "Siswa"].map((item) => (
-              <button key={item} type="button" className={`admin-nav-item ${activeNav === item ? "is-active" : ""}`} aria-current={activeNav === item ? "page" : undefined} title={item} onClick={() => setActiveNav(item)}>
-                <span className="ms ms-sm">{item === "Ringkasan" ? "bar_chart" : item === "Akun pengguna" ? "person" : item === "Kelas" ? "view_list" : "menu_book"}</span>
-                <span>{item}</span>
+      <div className={`sb-ad-shell${collapsed ? " is-collapsed" : ""}`}>
+        <aside className="sb-ad-side">
+          <nav aria-label="Menu admin" className="sb-ad-nav">
+            <span className="sb-ad-nav-h">MENU ADMIN</span>
+            {NAV.map((item) => (
+              <button key={item.id} type="button" className="sb-ad-nav-item" aria-current={view === item.id ? "page" : undefined} title={item.label} onClick={() => setView(item.id)}>
+                <SbIcon name={item.icon} /><span className="sb-ad-nav-label">{item.label}</span><span className="sb-ad-nav-short">{item.short}</span>
               </button>
             ))}
-            <button type="button" className="admin-nav-collapse" aria-expanded={!collapsed} aria-label={collapsed ? "Buka menu" : "Ciutkan menu"} onClick={() => setCollapsed((value) => !value)}>
-              <span className="ms ms-sm">{collapsed ? "chevron_right" : "chevron_left"}</span><span>{collapsed ? "Buka menu" : "Ciutkan"}</span>
-            </button>
+            <button type="button" className="sb-ad-collapse" aria-expanded={!collapsed} aria-label={collapsed ? "Buka menu" : "Ciutkan menu"} onClick={toggleNav}>{collapsed ? "»" : "« Ciutkan"}</button>
           </nav>
         </aside>
-        <main className="admin-main">
 
-      <section className="hero">
-        <div className="container hero-grid">
-          <div>
-            <div className="hero-kicker">
-              <span className="ms ms-sm">admin_panel_settings</span>
-              <span>PANEL SUPER ADMIN</span>
-            </div>
-            <h1>Pusat Kendali Kelas & Pengguna</h1>
-            <p>Kelola seluruh kelas, guru pengampu, daftar siswa, dan sinkronisasi data SIFORA LMS.</p>
+        <main className="sb-ad-main">
+          <div className="sb-ad-title">
+            <div><h1>{view === "ringkasan" ? "Pusat kendali kelas dan pengguna" : current.label}</h1><p>Kelola akun, kelas, dan materi SINBAR.</p></div>
           </div>
-          <div className="hero-box">
-            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 10 }}>
-              <div>
-                <div style={{ fontSize: 12, fontWeight: 700 }}>Status Sistem</div>
-                <div style={{ fontSize: 12, opacity: 0.88 }}>
-                  {stats.totalClasses} Kelas • {stats.totalStudents} Siswa
-                </div>
+          <div className="sb-ad-search" role="search">
+            <SbIcon name="search" />
+            <input type="search" className="sb-ad-search-input" aria-label="Cari di panel admin" placeholder={current.search} value={query} onChange={(e) => setQuery(e.target.value)} />
+            {query && <button type="button" className="sb-icon-btn" aria-label="Hapus pencarian" onClick={() => setQuery("")}><SbIcon name="close" /></button>}
+          </div>
+
+          {view === "ringkasan" && (
+            <>
+              <section className="sb-ad-stats" aria-label="Ringkasan sistem">
+                {stats.map((s) => <div key={s.label} className="sb-ad-stat"><span className="sb-ad-stat-ico"><SbIcon name={s.icon} /></span><div><span>{s.label}</span><strong>{s.value}</strong></div></div>)}
+              </section>
+              <div className="sb-ad-actions">
+                <button type="button" className="sb-btn" onClick={() => setView("akun")}>+ Tambah pengguna</button>
+                <button type="button" className="sb-btn sb-btn-ghost" onClick={() => setView("kelas")}>+ Tambah kelas</button>
+                <button type="button" className="sb-btn sb-btn-ghost" onClick={() => setView("materi")}>+ Tambah materi</button>
               </div>
-              <span className="pill">Database terhubung</span>
-            </div>
-          </div>
-        </div>
-
-        <section className="grid-2" aria-label="Kelola akun pengguna">
-          <form className="card" onSubmit={handleCreateAccount}>
-            <div className="card-title" style={{ marginBottom: 10 }}>Buat akun pengguna</div>
-            <div className="field"><label htmlFor="account-role">Peran *</label><select id="account-role" value={accountRole} onChange={(e) => setAccountRole(e.target.value as AdminUser["role"])}><option value="GURU">Guru</option><option value="SISWA">Siswa</option><option value="SUPER_ADMIN">Admin</option></select></div>
-            <div className="field"><label htmlFor="account-name">Nama lengkap *</label><input id="account-name" value={accountName} onChange={(e) => setAccountName(e.target.value)} minLength={2} maxLength={120} required /></div>
-            <div className="field"><label htmlFor="account-identifier">NIS / ID login *</label><input id="account-identifier" value={accountIdentifier} onChange={(e) => setAccountIdentifier(e.target.value)} minLength={3} maxLength={80} required /></div>
-            <div className="field"><label htmlFor="account-email">Email (opsional)</label><input id="account-email" type="email" value={accountEmail} onChange={(e) => setAccountEmail(e.target.value)} maxLength={254} placeholder="Otomatis dibuat jika kosong" /></div>
-            <div className="field"><label htmlFor="account-password">Sandi *</label><input id="account-password" type="password" value={accountPassword} onChange={(e) => setAccountPassword(e.target.value)} minLength={12} maxLength={200} placeholder="Minimal 12 karakter" required /></div>
-            {accountRole === "SISWA" && <div className="field"><label htmlFor="account-class">Kelas siswa *</label><select id="account-class" value={accountClassId} onChange={(e) => setAccountClassId(e.target.value)} required><option value="">Pilih kelas</option>{adminClasses.map((item) => <option key={item._id} value={item._id}>{item.name} — {item.subject}</option>)}</select></div>}
-            <button type="submit" className="btn btn-primary" style={{ width: "100%" }} disabled={accountBusy}>{accountBusy ? "Membuat akun…" : "Buat akun"}</button>
-          </form>
-          <section className="card">
-            <div className="card-title" style={{ marginBottom: 10 }}>Akun terbaru</div>
-            <div className="table-wrap"><table><thead><tr><th>Nama</th><th>Peran</th><th>NIS / ID</th></tr></thead><tbody>{users.slice(0, 8).map((user) => <tr key={user.id}><td>{user.fullName}</td><td>{user.role === "SUPER_ADMIN" ? "Admin" : user.role === "GURU" ? "Guru" : "Siswa"}</td><td>{user.identifier}</td></tr>)}{users.length === 0 && <tr><td colSpan={3}>Belum ada akun.</td></tr>}</tbody></table></div>
-          </section>
-        </section>
-      </section>
-
-      <div className="container">
-        <div className="grid-4" style={{ marginBottom: 16 }}>
-          <div className="card" style={{ marginBottom: 0 }}>
-            <div className="card-sub">Total Kelas</div>
-            <div style={{ fontSize: 24, fontWeight: 800, color: "var(--blue-600)" }}>{stats.totalClasses}</div>
-          </div>
-          <div className="card" style={{ marginBottom: 0 }}>
-            <div className="card-sub">Total Siswa</div>
-            <div style={{ fontSize: 24, fontWeight: 800, color: "var(--teal-600)" }}>{stats.totalStudents}</div>
-          </div>
-          <div className="card" style={{ marginBottom: 0 }}>
-            <div className="card-sub">Total Bab Materi</div>
-            <div style={{ fontSize: 24, fontWeight: 800, color: "var(--purple-600)" }}>{stats.totalChapters}</div>
-          </div>
-          <div className="card" style={{ marginBottom: 0 }}>
-            <div className="card-sub">Total Quiz</div>
-            <div style={{ fontSize: 24, fontWeight: 800, color: "var(--green-600)" }}>{stats.totalQuizzes}</div>
-          </div>
-        </div>
-
-        <div className="grid-2">
-          <form className="card" onSubmit={handleAddClass}>
-            <div className="card-title" style={{ marginBottom: 10 }}>
-              + Tambah Kelas Baru
-            </div>
-            <div className="field">
-              <label>Nama Kelas *</label>
-              <input
-                type="text"
-                placeholder="Contoh: XI RPL B"
-                value={clsName}
-                onChange={(e) => setClsName(e.target.value)}
-                required
-              />
-            </div>
-            <div className="field">
-              <label>Mata Pelajaran *</label>
-              <input
-                type="text"
-                placeholder="Contoh: Pemrograman Web"
-                value={clsSub}
-                onChange={(e) => setClsSub(e.target.value)}
-                required
-              />
-            </div>
-            <div className="field">
-              <label>Guru Pengampu</label>
-              <input
-                type="text"
-                placeholder="Contoh: Ibu Siti Aminah"
-                value={clsTeacher}
-                onChange={(e) => setClsTeacher(e.target.value)}
-              />
-            </div>
-            <button type="submit" className="btn btn-primary" style={{ width: "100%" }}>
-              <span className="ms ms-sm">add</span>
-              <span>Buat Kelas</span>
-            </button>
-          </form>
-
-          <form className="card" onSubmit={handleAddStudent}>
-            <div className="card-title" style={{ marginBottom: 10 }}>
-              + Tambah Siswa ke {cls.name}
-            </div>
-            <div className="field">
-              <label>Nama Siswa *</label>
-              <input
-                type="text"
-                placeholder="Contoh: Gilang Ramadhan"
-                value={stName}
-                onChange={(e) => setStName(e.target.value)}
-                required
-              />
-            </div>
-            <div className="field">
-              <label>NIS</label>
-              <input
-                type="text"
-                placeholder="Contoh: 261050"
-                value={stNis}
-                onChange={(e) => setStNis(e.target.value)}
-              />
-            </div>
-            <button type="submit" className="btn btn-navy" style={{ width: "100%" }}>
-              <span className="ms ms-sm">person_add</span>
-              <span>Tambah Siswa</span>
-            </button>
-          </form>
-        </div>
-
-        <div className="card">
-          <div className="card-head">
-            <div>
-              <div className="card-title">Daftar Kelas Terdaftar</div>
-              <div className="card-sub">Kelola kelas yang aktif di sistem</div>
-            </div>
-          </div>
-          <div className="table-wrap">
-            <table>
-              <thead>
-                <tr>
-                  <th>Kelas</th>
-                  <th>Mata Pelajaran</th>
-                  <th>Guru Pengampu</th>
-                  <th>Siswa</th>
-                  <th>Aksi</th>
-                </tr>
-              </thead>
-              <tbody>
-                {db.classes.map((c) => (
-                  <tr key={c.id}>
-                    <td>
-                      <strong>{c.name}</strong>
-                    </td>
-                    <td>{c.subject}</td>
-                    <td>{c.teacherName || "Guru Mapel"}</td>
-                    <td>{c.students.length}</td>
-                    <td>
-                      <button
-                        type="button"
-                        className="btn btn-danger btn-sm"
-                        onClick={() => handleDeleteClass(c.id)}
-                      >
-                        Hapus
-                      </button>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </div>
-
-        <div className="card">
-          <div className="card-head">
-            <div>
-              <div className="card-title">Daftar Siswa — {cls.name}</div>
-              <div className="card-sub">Siswa yang terdaftar di kelas terpilih</div>
-            </div>
-          </div>
-          <div className="table-wrap">
-            <table>
-              <thead>
-                <tr>
-                  <th>NIS</th>
-                  <th>Nama Siswa</th>
-                  <th>Aksi</th>
-                </tr>
-              </thead>
-              <tbody>
-                {cls.students.length === 0 ? (
-                  <tr>
-                    <td colSpan={3} style={{ textAlign: "center", color: "var(--text-muted)" }}>
-                      Belum ada siswa di kelas ini.
-                    </td>
-                  </tr>
-                ) : (
-                  cls.students.map((s) => (
-                    <tr key={s.id}>
-                      <td>{s.nis}</td>
-                      <td>
-                        <strong>{s.name}</strong>
-                      </td>
-                      <td>
-                        <button
-                          type="button"
-                          className="btn btn-danger btn-sm"
-                          onClick={() => handleRemoveStudent(s.id)}
-                        >
-                          Hapus
-                        </button>
-                      </td>
-                    </tr>
-                  ))
-                )}
-              </tbody>
-            </table>
-          </div>
-        </div>
-      </div>
+              {listCard("Akun terbaru", "Delapan akun terakhir.", userTable(8), roleSelect)}
+              {listCard("Kelas terdaftar", "Kelas aktif di sistem.", classTable)}
+            </>
+          )}
+          {view === "akun" && <div className="sb-ad-grid">{accountForm}{listCard("Daftar akun", `${fUsers.length} akun`, userTable(), roleSelect)}</div>}
+          {view === "kelas" && <div className="sb-ad-grid">{classForm}{listCard("Daftar kelas", `${fClasses.length} kelas`, classTable)}</div>}
+          {view === "materi" && <div className="sb-ad-grid">{materialForm}{listCard("Daftar materi", `${fMaterials.length} materi`, materialTable)}</div>}
         </main>
       </div>
 
-      <div className={`toast ${toast.show ? "show" : ""}`}>
-        <span className="ms ms-sm">{toast.icon}</span>
-        <span>{toast.msg}</span>
-      </div>
+      <div className={`sb-toast${toast.show ? " show" : ""}`} role="status" aria-live="polite">{toast.msg}</div>
     </div>
   );
 }
-
