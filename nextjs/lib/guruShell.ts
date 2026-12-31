@@ -637,6 +637,14 @@ export const guruShellHtml = String.raw`<style>
     </form>
   </div>
 </div>
+<div class="modal-backdrop" id="studentCredentialsModal" onclick="if(event.target===this)closeModal('studentCredentialsModal')">
+  <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="studentCredentialsTitle">
+    <div class="card-head"><h2 id="studentCredentialsTitle">Akun siswa berhasil dibuat</h2><button class="btn btn-ghost btn-sm" onclick="closeModal('studentCredentialsModal')" aria-label="Tutup">×</button></div>
+    <p class="review-muted">Simpan kredensial ini dan berikan kepada siswa. Password hanya ditampilkan sekali.</p>
+    <pre id="studentCredentialsText" class="review-answer"></pre>
+    <div class="teacher-editor-actions"><span></span><button class="btn btn-primary" onclick="copyStudentCredentials()">Salin kredensial</button></div>
+  </div>
+</div>
 
 <div class="toast" id="toast">
   <span class="ms ms-sm" id="toastIcon">check_circle</span>

@@ -93,6 +93,20 @@ function closeModal(id) {
   document.getElementById(id).classList.remove("open");
 }
 
+var lastStudentCredentials = "";
+function showStudentCredentials(credentials) {
+  const rows = Array.isArray(credentials) ? credentials : [credentials];
+  lastStudentCredentials = rows.map((item) => `Username/NIS: ${item.nis}\nPassword: ${item.initialPassword}`).join("\n\n");
+  const target = document.getElementById("studentCredentialsText");
+  if (target) target.textContent = lastStudentCredentials;
+  openModal("studentCredentialsModal");
+}
+
+function copyStudentCredentials() {
+  if (!lastStudentCredentials) return;
+  navigator.clipboard?.writeText(lastStudentCredentials).then(() => showToast("Kredensial berhasil disalin."));
+}
+
 function extractYouTubeId(url) {
   if (!url) return "";
   const match = url.match(/(?:youtube\.com\/(?:watch\?v=|embed\/|shorts\/)|youtu\.be\/)([A-Za-z0-9_-]{6,})/);
@@ -609,10 +623,11 @@ async function handleAddSingleStudent(e) {
   }
 
   try {
-    await guruApi("addStudent", { classId: cls.id, name, nis: nisInput });
+    const result = await guruApi("addStudent", { classId: cls.id, name, nis: nisInput });
     e.target.reset();
     await loadGuruData(cls.id);
     showToast(`Siswa "${name}" ditambahkan ke ${cls.name}.`);
+    if (result && result.initialPassword) showStudentCredentials(result);
   } catch (err) {
     showToast("Gagal menambah siswa. Coba lagi.", "error");
     console.error(err);
@@ -637,6 +652,7 @@ async function handleBulkStudents(e) {
     e.target.reset();
     await loadGuruData(cls.id);
     showToast(`${result && result.added ? result.added : lines.length} siswa baru berhasil ditambahkan.`);
+    if (result && Array.isArray(result.credentials) && result.credentials.length) showStudentCredentials(result.credentials);
   } catch (err) {
     showToast("Gagal mengimpor siswa. Coba lagi.", "error");
     console.error(err);
@@ -666,6 +682,8 @@ function renderMaterials(cls) {
         <section class="teacher-editor-section"><h2>Detail materi</h2><div class="form-grid-2">
           <div class="field"><label for="matTitle">Judul sub bab *</label><input type="text" id="matTitle" placeholder="Contoh: 4.3 Memanipulasi DOM" required /></div>
           <div class="field"><label>Kelas</label><div class="teacher-editor-readonly">${escapeOverviewText(cls.name)} · ${escapeOverviewText(cls.subject)}</div></div>
+          <div class="field"><label for="matType">Jenis materi</label><select id="matType" onchange="toggleMaterialParent()"><option value="CHAPTER">Bab</option><option value="SUBCHAPTER">Sub bab</option></select></div>
+          <div class="field" id="matParentField" hidden><label for="matParent">Bab induk</label><select id="matParent"><option value="">Pilih bab induk</option>${cls.materials.filter((m) => (m.contentType || "CHAPTER") === "CHAPTER").map((m) => `<option value="${escapeOverviewText(m.id)}">${escapeOverviewText(m.title)}</option>`).join("")}</select></div>
         </div></section>
         <section class="teacher-editor-section"><h2>Isi artikel</h2><div class="field"><label for="matDesc">Konten materi *</label><textarea id="matDesc" placeholder="Tuliskan artikel, langkah belajar, dan poin penting..." required></textarea></div></section>
         <section class="teacher-editor-section"><h2>Lampiran</h2><div class="form-grid-2">
@@ -747,6 +765,8 @@ async function handleAddMaterial(e) {
   const title = document.getElementById("matTitle").value.trim();
   const description = document.getElementById("matDesc").value.trim();
   const youtubeUrl = document.getElementById("matYoutube").value.trim();
+  const contentType = document.getElementById("matType").value;
+  const parentMaterialId = document.getElementById("matParent").value || undefined;
   const typedPhoto = document.getElementById("matPhotoUrl").value.trim();
   const fileInput = document.getElementById("matPhotoFile");
 
@@ -758,6 +778,7 @@ async function handleAddMaterial(e) {
         description,
         photoUrl: photoUrl || "",
         youtubeUrl
+        , contentType, parentMaterialId
       });
       e.target.reset();
       await loadGuruData(cls.id);
@@ -777,6 +798,12 @@ async function handleAddMaterial(e) {
   } else {
     saveMat(typedPhoto);
   }
+}
+
+function toggleMaterialParent() {
+  const type = document.getElementById("matType");
+  const field = document.getElementById("matParentField");
+  if (type && field) field.hidden = type.value !== "SUBCHAPTER";
 }
 
 async function deleteMaterial(matId) {
@@ -803,7 +830,7 @@ function renderAssignments(cls) {
           <div class="field"><label for="assignTitle">Judul *</label><input type="text" id="assignTitle" placeholder="Contoh: Praktik HTML & CSS Card" required /></div>
           <div class="field"><label for="assignDeadline">Tanggal tenggat *</label><input type="date" id="assignDeadline" required /></div>
         </div><div class="field"><label for="assignInstruction">Instruksi</label><textarea id="assignInstruction" placeholder="Jelaskan langkah pengerjaan tugas untuk siswa..."></textarea></div></section>
-        <section class="teacher-editor-section"><h2>Cara siswa mengumpulkan</h2><div class="field"><label for="assignSubmissionType">Format pengumpulan</label><select id="assignSubmissionType"><option value="LINK">Tautan</option><option value="FILE">Berkas</option><option value="TEXT">Jawaban teks</option></select></div><p class="review-muted">Siswa akan melihat format ini sebagai petunjuk saat mengumpulkan tugas.</p></section>
+        <section class="teacher-editor-section"><h2>Hubungkan ke materi</h2><div class="field"><label for="assignMaterialId">Bab/sub bab terkait</label><select id="assignMaterialId"><option value="">Tidak dikaitkan</option>${cls.materials.map((m) => `<option value="${escapeOverviewText(m.id)}">${(m.contentType || "CHAPTER") === "SUBCHAPTER" ? "↳ " : ""}${escapeOverviewText(m.title)}</option>`).join("")}</select></div><div class="field"><label for="assignSubmissionType">Format pengumpulan</label><select id="assignSubmissionType"><option value="LINK">Tautan</option><option value="FILE">Berkas</option><option value="TEXT">Jawaban teks</option></select></div><p class="review-muted">Tugas akan muncul sebagai bagian dari materi terkait.</p></section>
         <section class="teacher-editor-section"><h2>Untuk kelas</h2><div class="teacher-editor-readonly">${escapeOverviewText(cls.name)} · ${escapeOverviewText(cls.subject)} · ${totalStudents} siswa</div></section>
         <div class="teacher-editor-actions"><span class="review-muted">Tugas akan langsung diterbitkan.</span><button type="submit" class="btn btn-primary"><span class="ms ms-sm">add_task</span><span>Tugaskan</span></button></div>
       </form>
@@ -1018,10 +1045,11 @@ async function handleAddAssignment(e) {
   const deadline = document.getElementById("assignDeadline").value;
   const instruction = document.getElementById("assignInstruction").value.trim();
   const submissionType = document.getElementById("assignSubmissionType").value;
+  const materialId = document.getElementById("assignMaterialId").value || undefined;
   if (!title || !deadline) return;
 
   try {
-    await guruApi("addAssignment", { classId: cls.id, title, deadline, instruction, submissionType });
+    await guruApi("addAssignment", { classId: cls.id, title, deadline, instruction, submissionType, materialId });
     e.target.reset();
     await loadGuruData(cls.id);
     showToast("Tugas baru ditambahkan!");
@@ -1040,7 +1068,7 @@ function renderQuizzes(cls) {
           <div class="field"><label for="quizTitle">Judul quiz *</label><input id="quizTitle" required placeholder="Contoh: Quiz Dasar HTML" /></div>
           <div class="field"><label for="quizDescription">Deskripsi</label><input id="quizDescription" placeholder="Petunjuk singkat untuk siswa" /></div>
         </div></section>
-        <section class="teacher-editor-section"><div class="card-head"><h2>Daftar soal</h2><button type="button" class="btn btn-ghost btn-sm" onclick="addQuizQuestionEditor()"><span class="ms ms-sm">add</span><span>Tambah soal</span></button></div>
+        <section class="teacher-editor-section"><div class="field"><label for="quizMaterialId">Bab/sub bab terkait</label><select id="quizMaterialId"><option value="">Tidak dikaitkan</option>${cls.materials.map((m) => `<option value="${escapeOverviewText(m.id)}">${(m.contentType || "CHAPTER") === "SUBCHAPTER" ? "↳ " : ""}${escapeOverviewText(m.title)}</option>`).join("")}</select></div><div class="card-head"><h2>Daftar soal</h2><button type="button" class="btn btn-ghost btn-sm" onclick="addQuizQuestionEditor()"><span class="ms ms-sm">add</span><span>Tambah soal</span></button></div>
           <div id="quizQuestionEditors"><div class="quiz-question-editor" data-question-index="0"><div class="card-head"><strong>Soal 1</strong></div><div class="field"><label>Pertanyaan *</label><textarea class="quiz-prompt" required placeholder="Tulis pertanyaan..."></textarea></div><div class="form-grid-2"><div class="field"><label>Opsi A *</label><input class="quiz-option-a" required /></div><div class="field"><label>Opsi B *</label><input class="quiz-option-b" required /></div><div class="field"><label>Opsi C</label><input class="quiz-option-c" /></div><div class="field"><label>Jawaban benar</label><select class="quiz-correct"><option value="0">Opsi A</option><option value="1">Opsi B</option><option value="2">Opsi C</option></select></div></div></div></div>
         </section>
         <div class="teacher-editor-actions"><span class="review-muted">Quiz diterbitkan untuk ${escapeOverviewText(cls.name)}.</span><button type="submit" class="btn btn-purple"><span class="ms ms-sm">quiz</span><span>Simpan quiz</span></button></div>
@@ -1067,6 +1095,7 @@ async function handleAddQuiz(e) {
   if (!cls) return;
   const title = document.getElementById("quizTitle").value.trim();
   const description = document.getElementById("quizDescription").value.trim();
+  const materialId = document.getElementById("quizMaterialId").value || undefined;
   const questions = Array.from(document.querySelectorAll("#quizQuestionEditors .quiz-question-editor")).map((editor, index) => {
     const prompt = editor.querySelector(".quiz-prompt").value.trim();
     const options = [".quiz-option-a", ".quiz-option-b", ".quiz-option-c"].map((selector) => editor.querySelector(selector).value.trim()).filter(Boolean);
@@ -1074,7 +1103,7 @@ async function handleAddQuiz(e) {
   });
   if (!title || !questions.length || questions.some((question) => !question.prompt || question.options.length < 2 || question.correctIndex >= question.options.length)) return;
   try {
-    await guruApi("addQuiz", { classId: cls.id, title, description, questions });
+    await guruApi("addQuiz", { classId: cls.id, title, description, questions, materialId });
     e.target.reset();
     await loadGuruData(cls.id);
     showToast("Quiz berhasil disimpan dan diterbitkan.");

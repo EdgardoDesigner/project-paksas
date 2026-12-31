@@ -78,6 +78,10 @@ export default defineSchema({
     isPublished: v.boolean(),
     createdAt: v.number(),
     updatedAt: v.number(),
+    contentType: v.optional(v.union(v.literal("CHAPTER"), v.literal("SUBCHAPTER"))),
+    parentMaterialId: v.optional(v.id("materials")),
+    prerequisiteAssignmentId: v.optional(v.id("assignments")),
+    prerequisiteQuizId: v.optional(v.id("quizzes")),
   })
     .index("by_classId", ["classId"])
     .index("by_classId_and_isPublished", ["classId", "isPublished"])
@@ -105,6 +109,7 @@ export default defineSchema({
     status: assignmentStatus,
     createdAt: v.number(),
     updatedAt: v.number(),
+    materialId: v.optional(v.id("materials")),
   })
     .index("by_classId", ["classId"])
     .index("by_classId_and_status", ["classId", "status"])
@@ -124,6 +129,7 @@ export default defineSchema({
     isPublished: v.boolean(),
     createdAt: v.number(),
     updatedAt: v.number(),
+    materialId: v.optional(v.id("materials")),
   })
     .index("by_classId", ["classId"])
     .index("by_classId_and_isPublished", ["classId", "isPublished"])

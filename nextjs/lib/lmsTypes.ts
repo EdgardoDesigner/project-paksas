@@ -17,6 +17,7 @@ export interface SubChapter {
    * `undefined` = gunakan aturan fallback data lama; `null` = tanpa prasyarat.
    */
   prerequisiteAssignmentId?: string | null;
+  prerequisiteQuizId?: string | null;
 }
 
 export interface Chapter {
@@ -34,6 +35,7 @@ export interface Chapter {
    * `undefined` = gunakan aturan fallback data lama; `null` = tanpa prasyarat.
    */
   prerequisiteAssignmentId?: string | null;
+  prerequisiteQuizId?: string | null;
 }
 
 export interface Attachment {
@@ -56,6 +58,7 @@ export interface Assignment {
   attachments?: Attachment[];
   /** Apakah pengumpulan setelah tenggat masih diterima. */
   allowLate?: boolean;
+  materialId?: string;
 }
 
 export interface CommentEntry {
@@ -86,6 +89,7 @@ export interface Quiz {
   photoUrl: string;
   youtubeUrl: string;
   questions: QuizQuestion[];
+  materialId?: string;
 }
 
 export interface Student {

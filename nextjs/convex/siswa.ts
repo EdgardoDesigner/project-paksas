@@ -60,6 +60,10 @@ export const bootstrap = query({
           youtubeUrl: m.youtubeUrl ?? "",
           isCompleted: progress?.isCompleted ?? false,
           note: progress?.personalNote ?? "",
+          contentType: m.contentType || "CHAPTER",
+          parentMaterialId: m.parentMaterialId,
+          prerequisiteAssignmentId: m.prerequisiteAssignmentId,
+          prerequisiteQuizId: m.prerequisiteQuizId,
         });
       }
       materials.sort((a, b) => a.title.localeCompare(b.title));
@@ -88,6 +92,7 @@ export const bootstrap = query({
                 link: submission.submissionUrl ?? "",
                 note: submission.note ?? "",
                 updatedAt: dayString(submission.updatedAt),
+          materialId: a.materialId,
               }
             : null,
         });
@@ -112,7 +117,7 @@ export const bootstrap = query({
         assignments,
         quizzes: await Promise.all(quizzes.map(async (quiz) => {
           const attempt = await ctx.db.query("quizAttempts").withIndex("by_quizId_and_studentId", (q) => q.eq("quizId", quiz._id).eq("studentId", student._id)).first();
-          return { id: quiz._id, title: quiz.title, description: quiz.description || "", questions: quiz.questions, attempt: attempt ? { answers: attempt.answers, correctCount: attempt.correctCount, totalQuestions: attempt.totalQuestions, score: attempt.score, submittedAt: attempt.submittedAt } : null };
+          return { id: quiz._id, title: quiz.title, description: quiz.description || "", questions: quiz.questions, materialId: quiz.materialId, attempt: attempt ? { answers: attempt.answers, correctCount: attempt.correctCount, totalQuestions: attempt.totalQuestions, score: attempt.score, submittedAt: attempt.submittedAt } : null };
         })),
         grades: gradeDocs.map((g) => ({
           component: labelComponent(g.component),
@@ -154,6 +159,18 @@ export const assignmentsForStudent = query({
             q.eq("classId", cls._id).eq("status", "PUBLISHED"),
           )
           .take(100);
+        const materialDocs = await ctx.db.query("materials").withIndex("by_classId", (q) => q.eq("classId", cls._id)).collect();
+        const materials = materialDocs.filter((material) => material.isPublished).map((material) => ({
+          id: material._id,
+          title: material.title,
+          description: material.description ?? "",
+          photoUrl: material.photoUrl ?? "",
+          youtubeUrl: material.youtubeUrl ?? "",
+          contentType: material.contentType || "CHAPTER",
+          parentMaterialId: material.parentMaterialId,
+          prerequisiteAssignmentId: material.prerequisiteAssignmentId,
+          prerequisiteQuizId: material.prerequisiteQuizId,
+        }));
         const assignments = await Promise.all(assignmentDocs.map(async (assignment) => {
           const submission = await ctx.db
             .query("submissions")
@@ -181,6 +198,7 @@ export const assignmentsForStudent = query({
             id: assignment._id,
             title: assignment.title,
             instruction: assignment.instruction,
+            materialId: assignment.materialId,
             deadline: dayString(assignment.deadline),
             submission: activeSubmission ? {
               id: activeSubmission._id,
@@ -198,10 +216,11 @@ export const assignmentsForStudent = query({
           id: cls._id,
           name: cls.name,
           subject: cls.subject,
+          materials,
           assignments,
           quizzes: await Promise.all(quizzes.map(async (quiz) => {
             const attempt = await ctx.db.query("quizAttempts").withIndex("by_quizId_and_studentId", (q) => q.eq("quizId", quiz._id).eq("studentId", student._id)).first();
-            return { id: quiz._id, title: quiz.title, description: quiz.description || "", questions: quiz.questions, attempt: attempt ? { answers: attempt.answers, correctCount: attempt.correctCount, totalQuestions: attempt.totalQuestions, score: attempt.score, submittedAt: attempt.submittedAt } : null };
+            return { id: quiz._id, title: quiz.title, description: quiz.description || "", questions: quiz.questions, materialId: quiz.materialId, attempt: attempt ? { answers: attempt.answers, correctCount: attempt.correctCount, totalQuestions: attempt.totalQuestions, score: attempt.score, submittedAt: attempt.submittedAt } : null };
           })),
         };
       }),

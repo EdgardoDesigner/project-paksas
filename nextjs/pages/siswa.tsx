@@ -139,17 +139,37 @@ export default function SiswaPage({ authUser }: { authUser: ServerUser }) {
             const serverQuizAnswers = { ...previous.quizAnswers };
             let changed = false;
             onlineClasses.forEach((onlineClass: any) => {
+              const onlineMaterials = Array.isArray(onlineClass.materials) ? onlineClass.materials : [];
+              const materialById = new Map(onlineMaterials.map((material: any) => [String(material.id), material]));
+              const toUnit = (material: any) => ({
+                id: material.id,
+                title: material.title,
+                readTime: "5 menit baca",
+                description: material.description || "",
+                highlight: "",
+                articleBody: material.description || "",
+                photoUrl: material.photoUrl || "",
+                youtubeUrl: material.youtubeUrl || "",
+                prerequisiteAssignmentId: material.prerequisiteAssignmentId,
+                prerequisiteQuizId: material.prerequisiteQuizId,
+              });
+              const chapterRows = onlineMaterials.filter((material: any) => material.contentType !== "SUBCHAPTER" || !materialById.has(String(material.parentMaterialId))).map((chapter: any) => ({
+                chapter: toUnit(chapter),
+                subChapters: onlineMaterials.filter((sub: any) => sub.contentType === "SUBCHAPTER" && String(sub.parentMaterialId) === String(chapter.id)).map((sub: any) => toUnit(sub)),
+              }));
               const assignmentRows = (onlineClass.assignments || []).map((assignment: any) => ({
                 id: assignment.id,
                 title: assignment.title,
                 instruction: assignment.instruction || "",
                 deadline: assignment.deadline || "",
+                materialId: assignment.materialId,
               }));
               const quizRows = (onlineClass.quizzes || []).map((quiz: any) => ({
                 id: quiz.id,
                 title: quiz.title,
                 description: quiz.description || "",
                 questions: (quiz.questions || []).map((question: any) => ({ ...question, question: question.question || question.prompt })),
+                materialId: quiz.materialId,
               }));
               (onlineClass.quizzes || []).forEach((quiz: any) => {
                 if (quiz.attempt) serverQuizAnswers[quiz.id] = quiz.attempt;
@@ -157,7 +177,7 @@ export default function SiswaPage({ authUser }: { authUser: ServerUser }) {
               const existingIndex = merged.findIndex((item) => item.name === onlineClass.name && item.subject === onlineClass.subject);
               if (existingIndex >= 0) {
                 if (JSON.stringify(merged[existingIndex].assignments) !== JSON.stringify(assignmentRows) || JSON.stringify(merged[existingIndex].quizzes) !== JSON.stringify(quizRows)) {
-                  merged[existingIndex] = { ...merged[existingIndex], assignments: assignmentRows, quizzes: quizRows };
+                  merged[existingIndex] = { ...merged[existingIndex], chapters: chapterRows.length ? chapterRows.map((row: any) => ({ ...row.chapter, subChapters: row.subChapters })) : merged[existingIndex].chapters, assignments: assignmentRows, quizzes: quizRows };
                   changed = true;
                 }
               } else {
@@ -166,7 +186,7 @@ export default function SiswaPage({ authUser }: { authUser: ServerUser }) {
                   name: onlineClass.name,
                   subject: onlineClass.subject,
                   students: [],
-                  chapters: [],
+                  chapters: chapterRows.map((row: any) => ({ ...row.chapter, subChapters: row.subChapters })),
                   assignments: assignmentRows,
                   quizzes: quizRows,
                 });

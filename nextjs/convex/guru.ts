@@ -82,6 +82,10 @@ export const bootstrap = query({
         photoUrl: m.photoUrl ?? "",
         youtubeUrl: m.youtubeUrl ?? "",
         published: m.isPublished,
+        contentType: m.contentType || "CHAPTER",
+        parentMaterialId: m.parentMaterialId,
+        prerequisiteAssignmentId: m.prerequisiteAssignmentId,
+        prerequisiteQuizId: m.prerequisiteQuizId,
       }));
 
       const assignmentDocs = await ctx.db
@@ -106,6 +110,7 @@ export const bootstrap = query({
           deadline: new Date(a.deadline).toISOString().slice(0, 10),
           submitted: activeSubmissions.length,
           status: a.status === "PUBLISHED" ? "Published" : a.status,
+          materialId: a.materialId,
         });
       }
 
@@ -116,6 +121,7 @@ export const bootstrap = query({
         description: quiz.description || "",
         questionCount: quiz.questions.length,
         isPublished: quiz.isPublished,
+        materialId: quiz.materialId,
       }));
 
       result.push({
@@ -313,10 +319,18 @@ export const addMaterial = mutation({
     description: v.string(),
     photoUrl: v.optional(v.string()),
     youtubeUrl: v.optional(v.string()),
+    contentType: v.optional(v.union(v.literal("CHAPTER"), v.literal("SUBCHAPTER"))),
+    parentMaterialId: v.optional(v.id("materials")),
+    prerequisiteAssignmentId: v.optional(v.id("assignments")),
+    prerequisiteQuizId: v.optional(v.id("quizzes")),
   },
   handler: async (ctx, input) => {
     const teacher = await requireTeacher(ctx, input.token);
     await requireClassManageAccess(ctx, teacher, input.classId);
+    if (input.parentMaterialId) {
+      const parent = await ctx.db.get("materials", input.parentMaterialId);
+      if (!parent || parent.classId !== input.classId) throw new Error("Bab induk tidak sesuai kelas.");
+    }
     const now = Date.now();
 
     const id = await ctx.db.insert("materials", {
@@ -331,6 +345,10 @@ export const addMaterial = mutation({
       isPublished: true,
       createdAt: now,
       updatedAt: now,
+      contentType: input.contentType || "CHAPTER",
+      parentMaterialId: input.parentMaterialId,
+      prerequisiteAssignmentId: input.prerequisiteAssignmentId,
+      prerequisiteQuizId: input.prerequisiteQuizId,
     });
     return { id };
   },
@@ -365,10 +383,15 @@ export const addAssignment = mutation({
     instruction: v.optional(v.string()),
     deadline: v.optional(v.number()),
     submissionType: v.optional(v.union(v.literal("LINK"), v.literal("FILE"), v.literal("TEXT"))),
+    materialId: v.optional(v.id("materials")),
   },
   handler: async (ctx, input) => {
     const teacher = await requireTeacher(ctx, input.token);
     await requireClassManageAccess(ctx, teacher, input.classId);
+    if (input.materialId) {
+      const material = await ctx.db.get("materials", input.materialId);
+      if (!material || material.classId !== input.classId) throw new Error("Materi terkait tidak sesuai kelas.");
+    }
     const now = Date.now();
 
     const id = await ctx.db.insert("assignments", {
@@ -381,6 +404,7 @@ export const addAssignment = mutation({
       status: "PUBLISHED",
       createdAt: now,
       updatedAt: now,
+      materialId: input.materialId,
     });
     return { id };
   },
@@ -398,12 +422,17 @@ export const addQuiz = mutation({
       options: v.array(v.string()),
       correctIndex: v.number(),
     })),
+    materialId: v.optional(v.id("materials")),
   },
   handler: async (ctx, input) => {
     const teacher = await requireTeacher(ctx, input.token);
     await requireClassManageAccess(ctx, teacher, input.classId);
     if (!input.title.trim() || input.questions.length === 0 || input.questions.length > 50) {
       throw new Error("Quiz harus memiliki judul dan 1–50 soal.");
+    }
+    if (input.materialId) {
+      const material = await ctx.db.get("materials", input.materialId);
+      if (!material || material.classId !== input.classId) throw new Error("Materi terkait tidak sesuai kelas.");
     }
     for (const question of input.questions) {
       if (!question.prompt.trim() || question.options.length < 2 || question.options.length > 5 || question.correctIndex < 0 || question.correctIndex >= question.options.length) {
@@ -420,6 +449,7 @@ export const addQuiz = mutation({
       isPublished: true,
       createdAt: now,
       updatedAt: now,
+      materialId: input.materialId,
     });
     return { id };
   },
