@@ -513,7 +513,7 @@ export default function SiswaPage({ authUser }: { authUser: ServerUser }) {
     return (
       <div className="sb-page">
         <Head><title>{`${selectedAssignment.assignment.title} — SINBAR`}</title></Head>
-        <SbHeader backHref={`/siswa?kelas=${encodeURIComponent(cls.id)}&tab=tugas`} backLabel="Kembali ke kelas" title={cls.subject} subtitle={cls.name} userName={studentName} />
+        <SbHeader backHref={`/siswa?kelas=${encodeURIComponent(cls.id)}&tab=tugas`} onBack={() => { setSelectedAssignmentId(null); void router.push(`/siswa?kelas=${encodeURIComponent(cls.id)}&tab=tugas`, undefined, { shallow: true }); }} backLabel="Kembali ke kelas" title={cls.subject} subtitle={cls.name} userName={studentName} />
         <main className="sb-class">
         <StudentAssignmentView
           key={selectedAssignment.assignment.id}

@@ -7,6 +7,7 @@ interface SbHeaderProps {
   /** Tautan kembali. Jika diisi, tombol panah ditampilkan sebagai ganti logo. */
   backHref?: string;
   backLabel?: string;
+  onBack?: () => void;
   title?: string;
   subtitle?: string;
   userName?: string;
@@ -24,6 +25,7 @@ function initials(name?: string) {
 export default function SbHeader({
   backHref,
   backLabel = "Kembali",
+  onBack,
   title,
   subtitle,
   userName,
@@ -35,7 +37,11 @@ export default function SbHeader({
   return (
     <header className="sb-header">
       {backHref ? (
-        <Link href={backHref} className="sb-icon-btn" aria-label={backLabel}>
+        onBack ? (
+        <button type="button" className="sb-icon-btn" aria-label={backLabel} onClick={onBack}>
+          <SbIcon name="back" />
+        </button>
+        ) : <Link href={backHref} className="sb-icon-btn" aria-label={backLabel}>
           <SbIcon name="back" />
         </Link>
       ) : (
