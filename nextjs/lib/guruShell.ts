@@ -460,6 +460,19 @@ export const guruShellHtml = String.raw`<style>
    .quiz-question-editor { margin-top: 12px; padding: 14px; border: 1px solid var(--border); border-radius: 12px; background: #f8fafc; }
    .quiz-question-editor .card-head h2 { margin: 0; }
    .material-list-editor { display: grid; gap: 12px; }
+   .material-builder-grid { display: grid; grid-template-columns: 260px minmax(0, 1fr); gap: 16px; align-items: start; }
+   .material-editor-stack { display: grid; gap: 16px; min-width: 0; }
+   .material-structure-panel { position: sticky; top: 78px; padding: 16px; }
+   .material-structure-kicker { color: var(--text-muted); font-size: 10px; font-weight: 800; letter-spacing: .12em; }
+   .material-structure-title { margin-top: 8px; color: var(--navy-900); font-size: 13px; font-weight: 800; line-height: 1.4; }
+   .material-tree { display: grid; gap: 3px; margin-top: 16px; }
+   .material-tree-group { display: grid; gap: 2px; }
+   .material-tree-item, .material-tree-sub { display: flex; align-items: flex-start; gap: 8px; padding: 9px 8px; border-radius: 8px; color: var(--text-main); font-size: 12px; line-height: 1.35; }
+   .material-tree-item { background: var(--blue-50); color: var(--blue-600); font-weight: 800; }
+   .material-tree-sub { margin-left: 14px; color: var(--text-muted); }
+   .material-tree-empty { padding: 12px 8px; color: var(--text-muted); font-size: 12px; line-height: 1.5; }
+   .material-structure-note { display: flex; gap: 7px; margin-top: 16px; padding-top: 12px; border-top: 1px solid var(--border); color: var(--text-muted); font-size: 11px; line-height: 1.5; }
+   .student-intake-help { grid-column: 1 / -1; display: flex; align-items: center; gap: 7px; margin: -2px 0 4px; color: var(--text-muted); font-size: 11px; line-height: 1.45; }
    .material-editor-card { padding: 16px; }
    .material-card-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 14px; }
    .material-card-head h3 { margin: 8px 0 0; color: var(--navy-900); font-size: 17px; line-height: 1.35; }
@@ -512,6 +525,8 @@ export const guruShellHtml = String.raw`<style>
      .review-content { min-height: 180px; }
      .material-card-head { flex-direction: column; }
      .material-card-head .btn { width: 100%; justify-content: center; }
+     .material-builder-grid { grid-template-columns: 1fr; }
+     .material-structure-panel { position: static; }
    }
    @media (min-width: 781px) and (max-width: 1100px) {
      .grading-layout { grid-template-columns: minmax(170px, .8fr) minmax(0, 1.2fr); }

@@ -504,7 +504,7 @@ function renderStudents(cls, query) {
   );
 
   return `
-    <div class="form-grid-2">
+    <div class="student-intake-grid form-grid-2">
       <div class="panel">
         <div class="panel-title" style="margin-bottom:10px; display:flex; align-items:center; gap:8px;">
           <span class="ms" style="color:var(--blue-600);">person_add</span>
@@ -525,6 +525,7 @@ function renderStudents(cls, query) {
             <label>NIS (Opsional)</label>
             <input type="text" id="singleStudentNis" placeholder="Otomatis jika dikosongkan" />
           </div>
+          <p class="student-intake-help"><span class="ms ms-sm">lock</span> Akun dan password awal siswa dibuat otomatis setelah disimpan.</p>
           <button type="submit" class="btn btn-primary">
             <span class="ms ms-sm">add</span>
             <span>Tambah ke Kelas</span>
@@ -548,6 +549,7 @@ function renderStudents(cls, query) {
             <label>Satu Nama per Baris</label>
             <textarea id="bulkStudentNames" placeholder="Nadia Putri&#10;Reza Pratama&#10;Sinta Maharani"></textarea>
           </div>
+          <p class="student-intake-help"><span class="ms ms-sm">upload</span> Kredensial setiap siswa akan ditampilkan setelah impor.</p>
           <button type="submit" class="btn btn-navy">
             <span class="ms ms-sm">upload</span>
             <span>Impor Nama Siswa</span>
@@ -675,7 +677,19 @@ async function toggleStudentStatus(studentId) {
 }
 
 function renderMaterials(cls) {
+  const chapters = cls.materials.filter((m) => (m.contentType || "CHAPTER") === "CHAPTER");
+  const chapterTree = chapters.length
+    ? chapters.map((chapter) => `<div class="material-tree-group"><div class="material-tree-item"><span class="ms ms-sm">${cls.materials.some((m) => m.parentMaterialId === chapter.id) ? "expand_more" : "menu_book"}</span><span>${escapeOverviewText(chapter.title)}</span></div>${cls.materials.filter((m) => m.contentType === "SUBCHAPTER" && String(m.parentMaterialId) === String(chapter.id)).map((sub) => `<div class="material-tree-sub"><span class="ms ms-sm">article</span><span>${escapeOverviewText(sub.title)}</span></div>`).join("")}</div>`).join("")
+    : `<div class="material-tree-empty">Belum ada bab. Buat bab pertama dari editor.</div>`;
   return `
+    <div class="material-builder-grid">
+    <aside class="panel material-structure-panel">
+      <div class="material-structure-kicker">STRUKTUR MATERI</div>
+      <div class="material-structure-title">${escapeOverviewText(cls.subject)} · ${escapeOverviewText(cls.name)}</div>
+      <div class="material-tree">${chapterTree}</div>
+      <div class="material-structure-note"><span class="ms ms-sm">info</span><span>Bab adalah materi utama; Sub bab mengikuti urutan belajar siswa.</span></div>
+    </aside>
+    <div class="material-editor-stack">
     <div class="panel teacher-editor">
       <div class="panel-header"><div><div class="panel-title">Tambah materi</div><div class="panel-sub">Susun artikel dan media untuk ${escapeOverviewText(cls.name)}.</div></div></div>
       <form onsubmit="handleAddMaterial(event)" class="teacher-editor-form">
@@ -733,6 +747,8 @@ function renderMaterials(cls) {
         </div>
       `
       }
+    </div>
+    </div>
     </div>
   `;
 }
